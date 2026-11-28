@@ -14,6 +14,18 @@ spec:
           - name: alertname
             value: InfoInhibitor
             matchType: =
+      # Dead man's switch. Watchdog fires permanently, so one webhook every 5m to
+      # healthchecks.io is the heartbeat of the whole pipeline: if Prometheus,
+      # Alertmanager or this webhook path breaks, the pings stop and healthchecks.io
+      # alerts by mail and Telegram after 25m of silence. The ping URL is a
+      # credential (whoever holds it can keep the switch quiet), so the receiver
+      # reads it from the secret instead of this file.
+      - receiver: healthchecks
+        matchers:
+          - name: alertname
+            value: Watchdog
+            matchType: =
+        repeatInterval: 5m
       - receiver: pushover
         matchers:
           - name: severity
@@ -68,6 +80,14 @@ spec:
 
   receivers:
     - name: blackhole
+    # Webhook to healthchecks.io: every delivered Watchdog notification is one
+    # heartbeat ping, and the URL carries the check's credential.
+    - name: healthchecks
+      webhookConfigs:
+        - sendResolved: false
+          urlSecret:
+            name: alertmanager-secret
+            key: HEALTHCHECKS_PING_URL
     - name: pushover
       pushoverConfigs:
         - html: true
