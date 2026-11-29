@@ -29,7 +29,7 @@ spec:
               repository: ghcr.io/jakobbjelver/messer-swipe
               # v2.6.0. SQLite schema: src/db/migrate.js runs on every start
               # (before the server listens), so the startup probe covers it.
-              tag: v2.6.0@sha256:556e3e8d0c7eb5afbc763c23f541ffae34bad2320167a2717647a21101062162
+              tag: 2.7.0@sha256:420dc4998a8f615d6a6c4aaf0f62334493a634a6a710369c644227aaa7e383cc
             env:
               HOSTNAME: 0.0.0.0
               PORT: &port 4321
