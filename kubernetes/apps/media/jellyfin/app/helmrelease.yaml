@@ -117,11 +117,13 @@ spec:
                 spec:
                   tcpSocket:
                     port: *port
-                  # TEMP(v12 upgrade): migration passes (path-based cleanup over
-                  # the backend mount) need way more than 5min; 600x10s = 100min
-                  # headroom. Revert to 30 once the post-upgrade scans are done
+                  # Startup budget 60x10s = 10min. The 100min budget was
+                  # TEMP(v12 upgrade) headroom for the PG fork's first-boot
+                  # path-based cleanup (17-45min over the WebDAV mount); prod
+                  # runs upstream 12.4 since #1899 and a measured boot is ~32s,
+                  # so 10min keeps a wide margin without hiding a hung boot
                   # (docs/jellyfin-v12-upgrade.md).
-                  failureThreshold: 600
+                  failureThreshold: 60
                   periodSeconds: 10
             securityContext:
               allowPrivilegeEscalation: false
