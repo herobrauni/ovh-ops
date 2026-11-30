@@ -32,6 +32,7 @@ to v12. All facts below were verified against the live cluster on 2026-09-30.
     All OTHER pending code migrations were audited (no raw SQLite SQL; the other `.Distinct()` uses materialize via `ToList` first) — these two are the complete broken set for the 10.11.11→12.1 path on this fork. The fork author explicitly does not support older→latest upgrades (JPVenson/Jellyfin.Pgsql#47).
 - **Gotcha**: `kubectl exec pod -- psql <<EOF` silently does nothing without `-i` (stdin isn't attached) — the first attempt of the strip fix ran zero statements; re-run with `kubectl exec -i`.
 - **Startup-probe budget**: the cleanup pass re-runs on every boot attempt and takes 17–45 min over the WebDAV mount depending on load; failure→restore cycles lose removal progress but **probe kills keep committed batches** (each pass resumes from fewer stale rows). PR #1333 raised the startup probe to `failureThreshold: 600` (100 min) so one pass fits; final pass completed **`Startup complete 0:11:22`**. Revert to 30 after the post-upgrade scans.
+    - **Reverted 2026-11-30 to `failureThreshold: 60` (10 min).** The fork's first-boot cleanup pass no longer exists: prod runs upstream `docker.io/jellyfin/jellyfin:12.4` since #1899, and a measured boot is ~32 s (pod created 15:39:25Z, container started 15:39:32Z, `Ready` 15:40:04Z, 0 restarts). 10 min keeps ~18x margin while a 100-min budget would only hide a hung boot.
 - **`Other` library converted to raw-name browsing (2026-10-01)**: the mixed-content library auto-resolved some files as `Movie` items and jellyfin's movie name-parser mangled the titles (truncated at parentheses). Re-created the library as `collectionType: homevideos` at the same path (the push-scan matching is path-based and unaffected) with **all TypeOptions fetchers empty** (no TMDb/OMDb metadata, no screen-grabber/embedded-image fetchers — scans must not pull video bytes over the network for thumbnails). Items import as plain `Video` with folder/file names as-is. Required a remove → full-scan-purge → re-add sequence (a same-instant remove+re-add re-adopts the old Movie items); the purge is metadata-only, files are never touched. Import of the fresh items happens with the pending post-upgrade full scan — do not run it while backend import work is in flight (churn drops the scan to ~20 items/min vs ~400 clean).
 - **Result (14:51 UTC)**: server up on **12.1.0**, `/web/` 200, public `https://jellyfin.480p.com/` 302 → app; `Authorization: MediaBrowser Token=…` auth on `/System/Info` returns **200** (push-scan integration intact); migration history complete (`Jellyfin12.1` EF + all code migrations incl. the two skip rows); stale symlink rows 6,374 → **660** (remainder have real files in the farm — invisible to libraries, purged by the full scan); zero `[ERR]` post-startup.
 - **encoding.xml fix**: 12.1 rejects the old `<EncoderPreset xsi:nil="true" />` ("EncoderPreset is no longer nullable") and falls back to defaults with an XML parse error on every boot; set to `<EncoderPreset>veryfast</EncoderPreset>` (the default) in `/config/config/encoding.xml` on the PVC.
@@ -39,9 +40,14 @@ to v12. All facts below were verified against the live cluster on 2026-09-30.
 
 ## Current state (verified)
 
+> Rows below were verified 2026-09-30 against the fork image. **Since #1899
+> (2026-11) prod runs upstream `docker.io/jellyfin/jellyfin:12.4` with the
+> PostgreSQL plugin**, not the fork build — fork-specific mechanics (first-boot
+> path cleanup, `MigrationBackupFast`) no longer run.
+
 | Item                   | State                                                                                                                                                    |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image                  | `ghcr.io/jpvenson/jellyfin.pgsql:10.11.11-1@sha256:67ffa318…` (unofficial PG fork, **not** upstream)                                                     |
+| Image                  | `docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0…` (upstream + PostgreSQL plugin, since #1899; was fork `10.11.11-1`)                                   |
 | Database               | CNPG `postgres18`, db `jellyfin`, **154 MB**, 24,378 `BaseItems`                                                                                         |
 | Users                  | **one** (`brauni`) — no case-duplicate usernames ✅                                                                                                      |
 | Third-party plugins    | **none** — `/config/plugins` holds only the fork's bundled `PostgreSQL` provider + configs of the built-in metadata plugins ✅                           |
@@ -52,7 +58,7 @@ to v12. All facts below were verified against the live cluster on 2026-09-30.
 | Config PVC             | `jellyfin` (ceph-block, 25Gi, 8.9G used — 8.8G is re-fetchable `/config/metadata`)                                                                       |
 | Backups                | kopiur `SnapshotPolicy/jellyfin` (ns media; keepHourly 12 / daily 14 / weekly 8 / monthly 6 / annual 1) + CNPG barman for the whole `postgres18` cluster |
 | Integrations           | push-scan integration (`jellyfin_server_url` + `JELLYFIN_TOKEN`); Homepage link annotation; **no** Gatus endpoint; public route, no auth proxy           |
-| Probes                 | TCP socket probes; **startup caps at 5 min** (30×10s)                                                                                                    |
+| Probes                 | TCP socket probes; **startup caps at 10 min** (60×10s)                                                                                                   |
 
 ## Target version
 
