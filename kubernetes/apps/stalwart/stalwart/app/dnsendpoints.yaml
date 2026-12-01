@@ -43,3 +43,15 @@ spec:
       recordType: TXT
       targets:
         - '"v=DMARC1; p=reject; rua=mailto:dmarc@480p.com"'
+    - dnsName: _smtp._tls.480p.com
+      recordType: TXT
+      targets:
+        - '"v=TLSRPTv1; rua=mailto:postmaster@480p.com"'
+    - dnsName: autoconfig.480p.com
+      recordType: CNAME
+      targets:
+        - public.480p.com
+    - dnsName: autodiscover.480p.com
+      recordType: CNAME
+      targets:
+        - public.480p.com

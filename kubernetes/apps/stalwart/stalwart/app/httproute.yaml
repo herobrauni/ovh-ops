@@ -64,3 +64,34 @@ spec:
       backendRefs:
         - name: stalwart-mgmt
           port: 8080
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: stalwart-autoconfig-480p-com
+spec:
+  hostnames:
+    - autoconfig.480p.com
+    - autodiscover.480p.com
+  parentRefs:
+    - name: envoy-480p-com-public
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /mail/config-v1.1.xml
+        - path:
+            type: Exact
+            value: /.well-known/autoconfig/mail/config-v1.1.xml
+        - path:
+            type: PathPrefix
+            value: /autodiscover/
+        - path:
+            type: PathPrefix
+            value: /Autodiscover/
+      backendRefs:
+        - name: stalwart-mgmt
+          port: 8080
