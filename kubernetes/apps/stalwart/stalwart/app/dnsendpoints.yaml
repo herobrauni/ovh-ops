@@ -21,7 +21,7 @@ spec:
     - dnsName: _mta-sts.480p.com
       recordType: TXT
       targets:
-        - "v=STSv1; id=20261201T1035"
+        - '"v=STSv1; id=20261201T1035"'
     - dnsName: mail.480p.com
       recordType: A
       targets:
@@ -38,8 +38,8 @@ spec:
     - dnsName: 480p.com
       recordType: TXT
       targets:
-        - "v=spf1 mx -all"
+        - '"v=spf1 mx -all"'
     - dnsName: _dmarc.480p.com
       recordType: TXT
       targets:
-        - "v=DMARC1; p=reject; rua=mailto:dmarc@480p.com"
+        - '"v=DMARC1; p=reject; rua=mailto:dmarc@480p.com"'
