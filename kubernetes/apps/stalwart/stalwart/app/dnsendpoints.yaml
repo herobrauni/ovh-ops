@@ -22,3 +22,12 @@ spec:
       recordType: TXT
       targets:
         - "v=STSv1; id=20261201T1035"
+    - dnsName: mail.480p.com
+      recordType: A
+      targets:
+        - 54.38.92.92
+        - 54.38.94.150
+        - 54.38.94.158
+      providerSpecific:
+        - name: cloudflare/proxied
+          value: "false"
