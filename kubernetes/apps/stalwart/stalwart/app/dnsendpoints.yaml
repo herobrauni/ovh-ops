@@ -31,3 +31,15 @@ spec:
       providerSpecific:
         - name: cloudflare/proxied
           value: "false"
+    - dnsName: 480p.com
+      recordType: MX
+      targets:
+        - "10 mail.480p.com"
+    - dnsName: 480p.com
+      recordType: TXT
+      targets:
+        - "v=spf1 mx -all"
+    - dnsName: _dmarc.480p.com
+      recordType: TXT
+      targets:
+        - "v=DMARC1; p=reject; rua=mailto:dmarc@480p.com"
