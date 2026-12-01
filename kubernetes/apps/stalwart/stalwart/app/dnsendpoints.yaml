@@ -14,3 +14,11 @@ spec:
       recordType: CNAME
       targets:
         - public.480p.com
+    - dnsName: mta-sts.480p.com
+      recordType: CNAME
+      targets:
+        - public.480p.com
+    - dnsName: _mta-sts.480p.com
+      recordType: TXT
+      targets:
+        - "v=STSv1; id=20261201T1035"

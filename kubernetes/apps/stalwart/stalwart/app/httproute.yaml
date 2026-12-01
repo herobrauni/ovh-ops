@@ -43,3 +43,24 @@ spec:
       backendRefs:
         - name: stalwart-mgmt
           port: 8080
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: stalwart-mta-sts-480p-com
+spec:
+  hostnames:
+    - mta-sts.480p.com
+  parentRefs:
+    - name: envoy-480p-com-public
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /.well-known/mta-sts.txt
+      backendRefs:
+        - name: stalwart-mgmt
+          port: 8080
