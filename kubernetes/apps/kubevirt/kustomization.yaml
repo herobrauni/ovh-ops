@@ -9,4 +9,14 @@ components:
 
 resources:
   - ./namespace.yaml
-  - ./kubevirt/ks.yaml
+  # KubeVirt is parked (2026-12-02): no VirtualMachine exists in this cluster,
+  # and the stack held 3.85 GiB of memory requests across the control planes and
+  # the workers while doing nothing (virt-operator, virt-api, virt-controller,
+  # virt-exportproxy, virt-template, plus a virt-handler DaemonSet on every
+  # worker). Commenting the child Kustomizations makes cluster-apps prune them,
+  # so the operator removes its virt-* workloads and the CRDs go with them.
+  # Restore: uncomment, reconcile cluster-apps, then read
+  # docs/agents/kubevirt-vms.md before the first VM (cloud-init firmware uuid,
+  # and re-vendor operator.yaml when the image tag moves). CDI is a separate
+  # app (kubernetes/apps/cdi) and stays installed.
+  # - ./kubevirt/ks.yaml
