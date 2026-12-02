@@ -42,7 +42,7 @@ stanzas, manifest diffs, curl verification and rollback:
     ```
 
 - `default/flow-oobe.yaml` sitting in `status: error` is unrelated upstream noise after the 2026.8.2 image upgrade (OOBE cannot re-apply once set up; its instance is disabled).
-- When auditing who is protected, trust `kubectl get securitypolicy -A` and the blueprint provider list, **not** a repo grep — `securitypolicy.yaml` files can exist for apps that are commented out of their namespace `kustomization.yaml` (e.g. `kguardian`) and are then dead config (no route, no DNS, no Gatus endpoint).
+- When auditing who is protected, trust `kubectl get securitypolicy -A` and the blueprint provider list, **not** a repo grep — `securitypolicy.yaml` files can exist for apps that are commented out of their namespace `kustomization.yaml` and are then dead config (no route, no DNS, no Gatus endpoint). `kguardian` was the long-running example until the stack was retired on 2026-12-02; the check still earns its keep, since a parked app leaves its namespace, its ReferenceGrants and its alerts behind long after the workload stops running.
 
 ## Access control semantics
 

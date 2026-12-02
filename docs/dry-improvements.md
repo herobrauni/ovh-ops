@@ -1,5 +1,10 @@
 # DRY Improvement Proposals & Architecture Guide
 
+> **Status: historical (annotated 2026-12-02).** One-off analysis from 2026-10-13, not a
+> current plan. The app-template `OCIRepository` component (item 1) shipped in
+> `kubernetes/components/app-template/`, and the `niks3` namespace named in the lists below
+> has since been retired, so the namespace enumerations here are out of date.
+
 Written 2026-10-13 as an analysis of repetition across the repository with concrete recommendations for DRY (Don't Repeat Yourself) improvements across Flux, Gateway API, Kustomize components, and HelmReleases.
 
 ---

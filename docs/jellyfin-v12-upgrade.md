@@ -62,6 +62,10 @@ to v12. All facts below were verified against the live cluster on 2026-09-30.
 
 ## Target version
 
+> **Superseded 2026-11:** prod runs upstream `docker.io/jellyfin/jellyfin:12.4` with the
+> PostgreSQL plugin since #1899 — see _Current state_ above. The fork target below is the
+> 2026-09-30 plan, kept as the record of how the fork path was evaluated.
+
 `ghcr.io/jpvenson/jellyfin.pgsql:12.1-2@sha256:b1cafefc4732895b9bece7da1787690aa462ee2e46e968b99c735754d95c785d`
 
 - Fork image `12.1-2` = upstream `jellyfin/jellyfin:12.1` (published 2026-09-15) + the PG plugin, built 2026-09-29T14:18Z from fork `main@a5957c7`.
