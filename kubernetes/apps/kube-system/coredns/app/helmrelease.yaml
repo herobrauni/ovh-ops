@@ -67,6 +67,17 @@ spec:
             - matchExpressions:
                 - key: node-role.kubernetes.io/control-plane
                   operator: Exists
+    # No spread constraint meant all three replicas could sit on one control
+    # plane (all of them did, on c-ovhsbg3, until 2026-12-02), so losing that
+    # node took cluster DNS with it. Keep one replica per control plane.
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: coredns
+            k8s-app: kube-dns
     tolerations:
       - key: CriticalAddonsOnly
         operator: Exists
