@@ -35,7 +35,7 @@ spec:
               # Community Edition server. Pinned by index digest: this process holds
               # the DB URI and (later) the daemon's API surface, and `latest` is what
               # the upstream compose file ships by default.
-              tag: v0.20.1@sha256:627f158c515c989f69f383d873a05e56d85341a077a87ece497632cf325b9996
+              tag: v0.20.2@sha256:4cefcfc2f351d91377c9c2cc10413c63f077fed355bfd4c8ac25e794d47f50aa
             env:
               # components/cnpg builds this: postgresql://scanopy:<pw>@postgres18-rw.dbms.svc.cluster.local:5432/scanopy
               SCANOPY_DATABASE_URL:
