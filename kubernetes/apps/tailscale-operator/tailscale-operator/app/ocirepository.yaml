@@ -9,6 +9,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.104.7
-    digest: sha256:1e8fa158b22fef4bbd9b464008d71ce55b6c66499f08ab81a1d7be1861546e8d
+    tag: 1.106.3
+    digest: sha256:fab234d9e887dbdf9efae479dbe17ae0926117940599e62b1cf52272b68287e1
   url: oci://ghcr.io/home-operations/charts-mirror/tailscale-operator
