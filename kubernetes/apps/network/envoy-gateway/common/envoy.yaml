@@ -128,8 +128,17 @@ spec:
       # Downstream idle timeout; must stay well above the cloudflared
       # client keep-alive interval so tunnels do not get reset mid-stream.
       idleTimeout: 600s
+  # TLS 1.3 only, hybrid post-quantum key exchange first. The only client of these
+  # listeners is the Cloudflare tunnel, which speaks TLS 1.3, so nothing loses
+  # reachability. P-256 is deliberately absent from the curve list: a classical-only
+  # fallback would keep the harvest-now-decrypt-later exposure alive, and the
+  # hybrid group is what every current browser negotiates.
   tls:
-    minVersion: "1.2"
+    minVersion: "1.3"
+    ecdhCurves:
+      - X25519MLKEM768
+      - X25519
+      - P-384
     alpnProtocols:
       - h2
       - http/1.1

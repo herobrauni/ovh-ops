@@ -4,6 +4,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./externalsecret.yaml
+  - ./envoy-tls-grafanadashboard.yaml
   - ./grafanadashboard.yaml
   - ./infinidysk-v2-grafanadashboard.yaml
   - ./prowlarr-grafanadashboard.yaml
@@ -11,6 +12,9 @@ resources:
   - ./helmrelease.yaml
   - ./ocirepository.yaml
 configMapGenerator:
+  - name: envoy-tls-dashboard
+    files:
+      - envoy-tls.json=./resources/envoy-tls.json
   - name: infinidysk-v2-dashboard
     files:
       - infinidysk-v2.json=./resources/infinidysk-v2.json
