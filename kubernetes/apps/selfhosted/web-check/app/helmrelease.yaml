@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lissy93/web-check
-              tag: 2.4.6@sha256:a2aa15afe297a6bca07f14e6a5c1a8635611949c08f000030a1f6d7dffaa2ec2
+              tag: 2.4.7@sha256:9cab7124a3b34b4988f35e6a9ecc008c4f5f3eb80bc51dd903087f95dc31af8e
             env:
               PORT: &port 3000
               CHROME_PATH: /usr/bin/chromium
