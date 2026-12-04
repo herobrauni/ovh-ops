@@ -11,7 +11,7 @@ spec:
     spec:
       containers:
         - name: cdi-operator
-          image: quay.io/kubevirt/cdi-operator:v1.66.1@sha256:470b2997b87c152b2573cdb4a3feb2a7925f60602e16c052de94e8d765b97357
+          image: quay.io/kubevirt/cdi-operator:v1.67.0@sha256:9341a4f3651429063b1206821bc94f86335f424a7fa228c26d2f59d0b1245f94
           env:
             - name: CONTROLLER_IMAGE
               value: quay.io/kubevirt/cdi-controller:v1.67.0@sha256:24f52839a0eac48162dac2eda0d217f0cd2e6a23217cab400eb3e29f25c6c4f1
