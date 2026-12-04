@@ -14,6 +14,11 @@ resources:
   # memory requests across four Deployments for no work. Commenting the child
   # Kustomizations makes cluster-apps prune them, so Flux deletes the operator,
   # the CDI resource and the cdi.kubevirt.io CRDs. The namespace stays.
+  # The operator owns the `operator.cdi.kubevirt.io` finalizer on the CDI
+  # resource, and Flux deletes the operator in the same pass. The resource then
+  # keeps the three Deployments it owns alive, and the `cdis` CRD cannot finish.
+  # Clear the finalizer by hand after the prune:
+  #   kubectl -n cdi patch cdi cdi --type=merge -p '{"metadata":{"finalizers":[]}}'
   # Restore: uncomment, reconcile cluster-apps, then read
   # docs/agents/kubevirt-vms.md and re-vendor operator.yaml and
   # network-policies.yaml when the image tag moves
