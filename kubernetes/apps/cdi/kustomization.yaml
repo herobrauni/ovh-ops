@@ -9,4 +9,13 @@ components:
 
 resources:
   - ./namespace.yaml
-  - ./cdi/ks.yaml
+  # CDI is parked (2026-12-04): KubeVirt is parked as well, so this cluster has
+  # no VirtualMachine and no DataVolume. The stack held 400m CPU and 600Mi of
+  # memory requests across four Deployments for no work. Commenting the child
+  # Kustomizations makes cluster-apps prune them, so Flux deletes the operator,
+  # the CDI resource and the cdi.kubevirt.io CRDs. The namespace stays.
+  # Restore: uncomment, reconcile cluster-apps, then read
+  # docs/agents/kubevirt-vms.md and re-vendor operator.yaml and
+  # network-policies.yaml when the image tag moves
+  # (util/check_vendored_operator_sync.sh).
+  # - ./cdi/ks.yaml

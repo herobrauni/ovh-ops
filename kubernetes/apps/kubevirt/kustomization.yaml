@@ -18,5 +18,5 @@ resources:
   # Restore: uncomment, reconcile cluster-apps, then read
   # docs/agents/kubevirt-vms.md before the first VM (cloud-init firmware uuid,
   # and re-vendor operator.yaml when the image tag moves). CDI is a separate
-  # app (kubernetes/apps/cdi) and stays installed.
+  # app (kubernetes/apps/cdi) and is parked as well.
   # - ./kubevirt/ks.yaml
