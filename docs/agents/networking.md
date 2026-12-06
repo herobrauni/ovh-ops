@@ -15,6 +15,8 @@ Gateway/Envoy tuning, or tailnet-only exposure.
 - Timeout/keepalive tuning lives in `network/envoy-gateway/common/envoy.yaml` (ported from onedr0p's final state after his three 2026-09-14 iterations — do not resurrect the 30s/60s/120s intermediates): BackendTrafficPolicy `tcpKeepalive {idleTime 60s, interval 10s, probes 3}` + `connectionIdleTimeout 4s` + `streamIdleTimeout 1h` + `requestTimeout 0s` at Gateway scope; ClientTrafficPolicy same keepalive + `idleTimeout: 600s`.
 - The downstream (CTP) idle timeout must stay well **above** the cloudflared keep-alive interval or tunnels reset mid-stream — that constraint is why the earlier 60s/120s values were wrong. His `connection.bufferLimit: 4Mi` was deliberately dropped again in the final tuning; do not re-add it blindly.
 - Route-level BTPs override the 4s upstream idle close per app (see plex).
+- Downstream TLS is TLS 1.3 only, with hybrid post-quantum key exchange first: `ecdhCurves: [X25519MLKEM768, X25519, P-384]` and no P-256 in the list. The only client of these listeners is the cloudflared tunnel, so nothing loses reachability, and a classical-only fallback would keep the harvest-now-decrypt-later exposure open. Leaf keys are ECDSA P-384 on the edge and mail Certificates (`privateKey.size: 384`).
+- Envoy already negotiates the hybrid group from its own defaults, so the explicit curve list exists to survive a future default change. `common/prometheusrule.yaml` alerts when the hybrid share drops below half, when a handshake lands below TLS 1.3, and when P-256 appears; the Grafana dashboard `Network / Envoy / TLS` shows the split by group and version.
 
 ## plex HTTPRoute / BackendTrafficPolicies
 

@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: envoy-gateway-tls
+spec:
+  groups:
+    - name: envoy-gateway.tls.rules
+      rules:
+        # The hybrid group arrives from Envoy's own defaults as of 1.40, so a curve list
+        # pinned in the ClientTrafficPolicy is the only thing that keeps it there. This
+        # alert fires when the defaults move under us and handshakes fall back to plain
+        # X25519. The handshake minimum keeps an idle cluster quiet.
+        - alert: EnvoyTLSHybridKeyExchangeMissing
+          expr: |-
+            (
+              (sum(increase(envoy_listener_ssl_curves{envoy_ssl_curve="X25519MLKEM768"}[6h])) or vector(0))
+              /
+              clamp_min(sum(increase(envoy_listener_ssl_curves[6h])), 1)
+            )
+            < 0.5
+            and on()
+            sum(increase(envoy_listener_ssl_curves[6h])) > 20
+          for: 15m
+          annotations:
+            summary: >-
+              Fewer than half of the gateway's TLS 1.3 handshakes in the last 6 hours used
+              the hybrid key exchange group.
+            description: >-
+              Hybrid share {{ $value | humanizePercentage }}. The ClientTrafficPolicy asks
+              for X25519MLKEM768 first. A drop means the curve list is no longer honoured
+              and clients negotiate a classical group only.
+          labels:
+            severity: warning
+        # The ClientTrafficPolicy pins TLS 1.3 and drops P-256. Either counter moving off
+        # zero after this policy lands means the setting did not reach the listeners.
+        - alert: EnvoyTLSLegacyVersionNegotiated
+          expr: |-
+            sum(increase(envoy_listener_ssl_versions{envoy_ssl_version!="TLSv1.3"}[1h])) > 0
+          for: 5m
+          annotations:
+            summary: >-
+              The gateway completed TLS handshakes below TLS 1.3 in the last hour.
+            description: >-
+              {{ $value }} handshakes on {{ $labels.envoy_ssl_version }}. The edge is
+              configured for TLS 1.3 only, so this is a client on a stale path or a
+              config that did not apply.
+          labels:
+            severity: warning
+        - alert: EnvoyTLSWeakGroupNegotiated
+          expr: |-
+            sum(increase(envoy_listener_ssl_curves{envoy_ssl_curve="P-256"}[1h])) > 0
+          for: 5m
+          annotations:
+            summary: >-
+              The gateway negotiated P-256 key exchange, which the curve list excludes.
+            description: >-
+              {{ $value }} P-256 handshakes in the last hour. Either a client reached a
+              listener without the policy, or the curve list was dropped.
+          labels:
+            severity: warning
