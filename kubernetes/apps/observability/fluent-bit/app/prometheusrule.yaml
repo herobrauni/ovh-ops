@@ -1,0 +1,64 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fluent-bit-rules
+spec:
+  groups:
+    - name: fluent-bit.rules
+      rules:
+        - alert: FluentBitOutputErrors
+          expr: |-
+            sum by (pod, name) (rate(fluentbit_output_errors_total[5m])) > 0
+          for: 10m
+          annotations:
+            summary: >-
+              fluent-bit on {{ $labels.pod }} cannot deliver to its {{ $labels.name }} output
+            description: >-
+              The output has been failing for 10 minutes — log records are being dropped, not
+              queued. Check the fluent-bit log for the receiver (victoria-logs insert errors,
+              DNS, or a rejected payload) before the retention window closes.
+          labels:
+            severity: warning
+
+        - alert: FluentBitOutputRetrying
+          expr: |-
+            sum by (pod) (rate(fluentbit_output_retried_records_total[10m])) > 1
+          for: 15m
+          annotations:
+            summary: >-
+              fluent-bit on {{ $labels.pod }} is retrying records continuously
+            description: >-
+              Sustained retries mean the receiver is reachable but rejecting or slow. Retried
+              records are eventually dropped once the retry limit is hit, so this precedes
+              FluentBitOutputErrors rather than replacing it.
+          labels:
+            severity: warning
+
+        - alert: FluentBitNotShipping
+          expr: |-
+            sum(rate(fluentbit_output_proc_records_total[15m])) == 0
+          for: 20m
+          annotations:
+            summary: fluent-bit is running but shipping nothing
+            description: >-
+              No records have left any fluent-bit instance for over half an hour. A running pod
+              that silently ships nothing is the failure this alerts on: the pipeline is the only
+              log path, so whatever happened in that window is not in VictoriaLogs and the gap is
+              only visible here, not in the logs themselves.
+          labels:
+            severity: critical
+
+        - alert: FluentBitFilterDroppingRecords
+          expr: |-
+            sum by (name) (rate(fluentbit_filter_drop_records_total[15m])) > 5
+          for: 15m
+          annotations:
+            summary: >-
+              fluent-bit filter {{ $labels.name }} is dropping records
+            description: >-
+              A filter is discarding more than 5 records/second. That is data loss by configuration
+              — the records never reach an output, so nothing downstream can report the gap.
+          labels:
+            severity: warning
