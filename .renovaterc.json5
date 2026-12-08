@@ -132,7 +132,7 @@
       // "docker" versioning: it ignores the -beta.N suffix, so beta.11 is not
       // greater than beta.10 and the release is dropped by the "only newer
       // than current" filter, leaving the image on beta.10 forever.
-      description: "Compare the infinidysk v2 beta tags with semver, not docker versioning",
+      description: "Compare infinidysk-next prerelease tags with semver, not docker versioning",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/infinidysk/infinidysk-next"],
       versioning: "semver",

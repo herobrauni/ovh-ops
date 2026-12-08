@@ -1,10 +1,8 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# Ingress-only allowlist: every pod that mounts InfiniDysk's WebDAV (8080) or
-# calls its SABnzbd/API surface (3000) must be listed here. A consumer that is
-# missing gets a FUSE mount that serves an empty tree and then blocks every
-# lookup — the rollout stalls until the pod is deleted (the lesson from bazarr),
-# so add new consumers to this file in the same commit that adds their sidecar.
+# Ingress-only allowlist for InfiniDysk on port 3000 (UI, SABnzbd API, WebDAV,
+# and /metrics). A pod that reads WebDAV without being listed here gets an
+# empty tree and stalls its rollout.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -16,11 +14,11 @@ spec:
       app.kubernetes.io/instance: infinidysk
   ingress:
     - fromEndpoints:
-        # Public UI + SABnzbd API through Envoy (frontend only).
+        # Public UI + SABnzbd API through Envoy (HTTPRoute infinidysk-480p-com).
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             gateway.networking.k8s.io/gateway-name: envoy-480p-com-public
-        # *arrs: SABnzbd client (3000) + rclone WebDAV mount (8080).
+        # *arrs: SABnzbd client + rclone WebDAV reads.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: sonarr
@@ -43,39 +41,33 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: silo
-        # Subtitle grabbers: WebDAV mounts for ffprobe reads.
+        # Subtitle grabbers: WebDAV reads for ffprobe.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr4k
-        # Indexer UI, kept for parity with zurg (addurl allowlist target).
+        # Prowlarr: SABnzbd download client.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: prowlarr
-        # Prometheus scrapes /metrics on the backend port (ServiceMonitor
-        # infinidysk: port webdav). Without this the scrape is refused.
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: observability
-            app.kubernetes.io/name: prometheus
-        # Browsing/verification pod.
+        # Verification pod + manual-NZB helper.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: media-debug
-        # Manual-NZB helper: SAB history (3000) + read-only WebDAV mount (8080).
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: infinidysk-sync-helper
-        # Book downloads: SAB client (3000) + read-only WebDAV mount (8080) for
-        # the completed release it then hands to Booklore. Uses its own `books`
-        # category, so the manual-NZB helper's `other` poll never sees it.
+        # Books: SAB client + read-only WebDAV read of the completed release.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: shelfmark
+        # Prometheus scrapes /metrics (ServiceMonitor infinidysk).
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
       toPorts:
         - ports:
             - port: "3000"
-              protocol: TCP
-            - port: "8080"
               protocol: TCP

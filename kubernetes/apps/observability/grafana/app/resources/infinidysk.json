@@ -1207,8 +1207,8 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Media / InfiniDysk v2 / Providers",
-  "uid": "infinidysk-v2-providers",
+  "title": "Media / InfiniDysk / Providers",
+  "uid": "infinidysk-providers",
   "version": 1,
   "weekStart": ""
 }
