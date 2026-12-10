@@ -1,14 +1,15 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# InfiniDysk ("The NzbDAV SuperFork") is the successor of nzbdav and the planned
-# replacement for zurg: a WebDAV VFS over NZBs plus a SABnzbd-compatible API.
-# Unlike zurg it has no single config file — everything that must live in Git is
-# supplied as NZBDAV_CONFIG__* environment variables (see externalsecret.yaml);
-# the rest stays owned by the Settings UI.
+# InfiniDysk 2.x (Rust rewrite, `ghcr.io/infinidysk/infinidysk-next`): WebDAV VFS
+# over NZBs plus a SABnzbd-compatible API, serving UI + SAB API + WebDAV on
+# port 3000.
 #
-# Ports: the frontend (admin UI, SABnzbd API, /api, /ws) listens on 3000, the
-# backend (WebDAV) on 8080. rclone clients must use 8080 directly — proxying
-# WebDAV through the frontend costs throughput and makes the UI warn.
+# Built-in FUSE mount stays off (`INFINIDYSK__MOUNT__FUSE=false`): a FUSE mount
+# lives in one pod's host namespace, so consumer pods would have to read a
+# hostPath on this pod's node only (node pinning + shared failure domain).
+# Per-consumer rclone sidecars over WebDAV keep the blast radius per pod.
+#
+# The container runs as 1000:1000.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -18,9 +19,7 @@ spec:
     kind: OCIRepository
     name: app-template
   interval: 1h
-  # Database migrations run before the backend serves; an empty /config is fast,
-  # but a populated one can take minutes and a forced rollback must not churn.
-  timeout: 15m
+  timeout: 30m
   values:
     defaultPodOptions:
       automountServiceAccountToken: false
@@ -30,175 +29,78 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
     controllers:
       infinidysk:
-        # FROZEN for the 2.x cutover (docs/infinidysk-v2-cutover.md): the v1
-        # backend writes nothing while its data is snapshotted and imported.
-        # Rollback is this line back to 1 (plus reverting the consumer URLs).
-        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
-          secret.reloader.stakater.com/reload: infinidysk-secret,infinidysk-initdb-secret
-        initContainers:
-          # Creates the role and database named after the app on the shared
-          # postgres18 cluster (components/cnpg supplies the credentials).
-          01-init-db:
-            image:
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 18.7@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
-            envFrom:
-              - secretRef:
-                  name: infinidysk-initdb-secret
+          secret.reloader.stakater.com/reload: infinidysk-secret
         containers:
           app:
             image:
-              repository: ghcr.io/infinidysk/infinidysk
-              tag: v1.7.3@sha256:1fdb3742ff70f437dbf765febdf7478cc3119936b84846a0b692730db0147168
+              repository: ghcr.io/infinidysk/infinidysk-next
+              tag: v2.1.0@sha256:d18008b5a9277612ae155e02eaab3d64b127eb3c382a5fb3216710e2fed570e0
             env:
-              PUID: "1000"
-              PGID: "1000"
-              # --- Main database -----------------------------------------------
-              # PostgreSQL since 1.2.0, new installations only: pointing an
-              # existing /config/db.sqlite at postgres is refused, there is no
-              # SQLite->PostgreSQL migration yet. Only the *main* operational
-              # store moves; metrics.sqlite/warden.db/blob storage stay on
-              # /config, so PostgreSQL-native backups (pg_dump) must be added
-              # separately and /config/blobs keeps its kopiur snapshot.
-              DATABASE_PROVIDER: postgres
-              # The ADO.NET connection string is derived inside the pguser
-              # Secret (see this app's kustomization.yaml): building it from
-              # $(VAR) env expansion does not work here because app-template
-              # renders env in sorted key order. Postgres-native backups
-              # (pg_dump) are still a follow-up — kopiur only covers /config.
-              DATABASE_CONNECTION_STRING:
-                valueFrom:
-                  secretKeyRef:
-                    name: infinidysk-secret
-                    key: DATABASE_CONNECTION_STRING
-              # Envoy terminates TLS and forwards X-Forwarded-*; SECURE_COOKIES
-              # keeps the session cookie HTTPS-only. No TZ: k8tz injects it.
-              TRUST_PROXY: "1"
-              SECURE_COOKIES: "true"
-              NZBDAV_CONFIG__GENERAL__BASE_URL: https://infinidysk.480p.com
-
-              # --- OIDC / SSO (authentik) --------------------------------------
-              # Since 0.10.0 the frontend is its own OIDC client (PKCE,
-              # authorization-code) and mints the same signed session local login
-              # does, so it replaced the forward-auth proxy provider this host
-              # used to sit behind (blueprint: authentik/blueprints/
-              # infinidysk-oidc.yaml). These are *frontend process* variables, not
-              # NZBDAV_CONFIG__* settings: they are read at start, never stored in
-              # SQLite, and never shown in Settings.
+              # --- Settings: durable `INFINIDYSK__*` surface -------------------
+              # Settings live in the database with this env overlay on top
+              # (env > database > defaults), so Git-owned values show as
+              # "Set by environment" in the UI. Credential-bearing settings live
+              # in infinidysk-secret and arrive through `envFrom` below.
               #
-              # OIDC_CLIENT_SECRET comes from infinidysk-secret (externalsecret
-              # templates it from /infinidysk/OIDC_CLIENT_SECRET, loaded via
-              # envFrom). Missing any of ISSUER/CLIENT_ID/CLIENT_SECRET disables
-              # OIDC (with a startup warning) instead of failing the pod, so local
-              # login stays available as break-glass.
-              # Issuer must be the application URL with the trailing slash —
-              # authentik's discovery document hangs off it.
-              OIDC_ISSUER: https://sso.brauni.dev/application/o/infinidysk/
-              OIDC_CLIENT_ID: infinidysk
-              # Pinned instead of left to `general.base-url`: an explicit public
-              # HTTPS URI cannot drift with proxy headers, and it is the exact
-              # strict redirect_uri registered on the provider.
-              OIDC_REDIRECT_URI: https://infinidysk.480p.com/auth/oidc/callback
-              OIDC_SCOPES: openid profile email
-              OIDC_USERNAME_CLAIM: preferred_username
-              # Read-only is a *UI* role only (the frontend still talks to the
-              # backend with the shared API key, so it is not a security
-              # boundary): admin goes to `Platform`, so a Media member who can
-              # open the app cannot mutate providers/queue/settings.
-              OIDC_ADMIN_CLAIM: groups
-              OIDC_ADMIN_CLAIM_VALUE: Platform
-
-              # --- SABnzbd compatibility (what the *arrs talk to) -------------
-              # Keep the category names zurg already used: the *arr download
-              # clients carry over unchanged, and one queue filtered by category
-              # is all the isolation there is (never share a category between
-              # two apps). Manual NZB uploads land in `other`.
-              NZBDAV_CONFIG__API__CATEGORIES: "other,radarr,radarr4k,sonarr,sonarr4k,nonplex,books"
-              NZBDAV_CONFIG__API__MANUAL_CATEGORY: "other"
-              # Symfony-style symlink farm (the altmount-era shape this repo
-              # already runs): completed entries appear under completed-symlinks
-              # and the *arrs import them into /aio/symlinks. STRM was rejected:
-              # one strategy serves both Plex and Jellyfin, and Jellyfin only
-              # reports media info at scan time for real filesystem entries.
-              NZBDAV_CONFIG__API__IMPORT_STRATEGY: symlinks
-              # Pre-check articles before reporting a grab Completed, so a dead
-              # release fails the job and the *arr blocklists it instead of
-              # importing a husk (zurg does the same, sampling the first
-              # article; `sampled` covers each file's head and tail).
+              # The mount dir must stay at /aio/remote/infinidysk: generated
+              # symlink targets embed it, and `completed-symlinks` entries
+              # point into <mount-dir>/.ids.
+              INFINIDYSK__MOUNT__DIR: /aio/remote/infinidysk
+              # Built-in FUSE mount off: consumers keep per-pod rclone sidecars.
+              INFINIDYSK__MOUNT__FUSE: "false"
+              # Symlinks, one library folder: the *arrs write farm links into the
+              # same path they see, so no `arr_path` mapping is needed.
+              INFINIDYSK__IMPORTS__STRATEGY: symlinks
+              INFINIDYSK__IMPORTS__LIBRARY_DIRS: '[{"path":"/aio/symlinks"}]'
+              # `other` is modeled separately (`sab.manual_category`); `cat=other`
+              # submissions from sync-helper/shelfmark are still accepted.
+              INFINIDYSK__SAB__CATEGORIES: '["radarr","radarr4k","sonarr","sonarr4k","nonplex","books"]'
+              INFINIDYSK__SAB__MANUAL_CATEGORY: other
+              # Stuck-import clearing in the arrs.
+              INFINIDYSK__ARR__QUEUE_MANAGEMENT: "true"
+              INFINIDYSK__QUEUE__CONCURRENCY: "3"
+              # Keep the NZB corpus (~10 years; 0 means delete immediately).
+              INFINIDYSK__QUEUE__NZB_RETENTION_DAYS: "3650"
+              # Health checks on, auto-repair via Arr replacement; `unowned_action:
+              # delete` cleans up broken unowned files (manual NZBs) rather than
+              # queuing them for manual review.
+              INFINIDYSK__HEALTH__ENABLED: "true"
+              INFINIDYSK__HEALTH__AUTO_REPAIR: "true"
+              INFINIDYSK__HEALTH__DEGRADED_TOLERANCE: "true"
+              INFINIDYSK__HEALTH__UNOWNED_ACTION: delete
+              INFINIDYSK__HEALTH__CHECK_PERCENT: "5"
+              INFINIDYSK__HEALTH__IMPORT_CHECK_PERCENT: "5"
+              # Segment/disk cache off: rclone sidecars' VFS cache is the
+              # read-ahead layer for playback.
+              INFINIDYSK__PERFORMANCE__PRESET: balanced
+              INFINIDYSK__PERFORMANCE__DISK_CACHE_ENABLED: "false"
+              # Dead library links are pruned in the maintenance window.
+              INFINIDYSK__MAINTENANCE__SCHEDULED: '["remove-dead-links"]'
+              # Local sign-in stays enabled as break-glass if the IdP is down.
+              INFINIDYSK__AUTH__LOCAL_LOGIN: "true"
+              # --- OIDC via authentik -------------------------------------------
+              # Native OIDC client (authorization code + PKCE); no extAuth hop
+              # (see httproute.yaml). Provider/app: blueprints/infinidysk-oidc.yaml.
+              # Client secret arrives via envFrom (`/infinidysk/OIDC_CLIENT_SECRET`).
               #
-              # This was temporarily disabled for the 2026-10-19/20 bulk
-              # import (the check costs ~20-30s per item and turned thousands of
-              # imports into a ~50h job) and is restored now that the import
-              # finished — see the Phase 3 log in the migration doc.
-              NZBDAV_CONFIG__API__ENSURE_ARTICLE_EXISTENCE_CATEGORIES: "other,radarr,radarr4k,sonarr,sonarr4k,nonplex,books"
-              NZBDAV_CONFIG__API__ARTICLE_EXISTENCE_CHECK_MODE: sampled
-              # The `books` category carries non-media payloads (epub/pdf/azw3),
-              # and the importable-media validator rejects any job that unpacks to
-              # no video or audio — the job fails and its content is unlinked
-              # before the consumer can read it. The switch is global (there is no
-              # per-category variant), so this trades the *arrs' auto-fail on a
-              # no-media release for ebook downloads; a grabbed release that
-              # unpacks to nothing still fails on the article check above, and
-              # anything that does mount surfaces as an import error in the *arr
-              # instead of being blocklisted automatically.
-              NZBDAV_CONFIG__API__ENSURE_IMPORTABLE_VIDEO: "false"
-              # The incoming NZBs are the only copy of the library's release
-              # identities (they are what a mount is rebuilt from), so keep them
-              # forever on the kopiur-backed /config PVC.
-              NZBDAV_CONFIG__API__NZB_BACKUP_ENABLED: "true"
-              NZBDAV_CONFIG__API__NZB_BACKUP_RETENTION_DAYS: "0"
-
-              # --- Paths ------------------------------------------------------
-              # MOUNT_DIR is the path the *arrs and media servers mount WebDAV at.
-              # The symlinks InfiniDysk generates point into <MOUNT_DIR>/.ids, so
-              # every consumer must mount it at exactly this path (hence no
-              # remote path mappings anywhere).
-              NZBDAV_CONFIG__RCLONE__MOUNT_DIR: /aio/remote/infinidysk
-              # Organized media root, used by library health/repair. It must not
-              # be the rclone mount or completed-symlinks, hence the farm PVC.
-              NZBDAV_CONFIG__MEDIA__LIBRARY_DIR: /aio/symlinks
-              # Symlink libraries pair with the rclone VFS read-ahead cache, so
-              # InfiniDysk's own segment cache stays off (restart-only setting).
-              NZBDAV_CONFIG__USENET__SEGMENT_CACHE__ENABLED: "false"
-              # Arr Health on the Overview dashboard (arr.health-enabled, on by
-              # default — stated so a UI toggle cannot silently drift it).
-              # Per-instance `Name`s come from arr.instances.
-              NZBDAV_CONFIG__ARR__HEALTH_ENABLED: "true"
-              # Repair stays on; its cadence and concurrency are UI-owned until
-              # measured — zurg's hourly pass saturated the NNTP pool and had to
-              # be slowed to 4h, so do not raise concurrency here blindly.
-              #
-              # --- Queue and provider behaviour -------------------------------
-              # 3 workers let independent *arr grabs make progress while the
-              # oldest item keeps preferred access (docs: it does not add
-              # provider capacity, it only reduces head-of-line blocking).
-              NZBDAV_CONFIG__QUEUE__WORKER_COUNT: "3"
-              # Re-probe a primary after 20s instead of 60s. Our backups are
-              # metered (bonus-cap / block-pack accounts), so a short
-              # wobble should spend as few backup bytes as possible. Applies on
-              # the next provider-pool rebuild / restart; max stays at 300s.
-              NZBDAV_CONFIG__USENET__CIRCUIT_BREAKER__INITIAL_COOLDOWN_SECONDS: "20"
-              # Providers cascade in drag order, i.e. the order of
-              # usenet.providers, so the account listed first serves every article
-              # it can and the second one is asked only for what it lacks. Before
-              # this, all providers shared work in the pool, which made the second
-              # account's real contribution unobservable. retry-primary tries the
-              # primary once more after a clean 430/451 because its spool is
-              # multi-node; the 300s article-miss cache suppresses that retry when
-              # the primary is already known to be missing the article.
-              NZBDAV_CONFIG__USENET__CASCADE__ENABLED: "true"
-              NZBDAV_CONFIG__USENET__CASCADE__RETRY_PRIMARY_ON_MISS: "true"
-              NZBDAV_CONFIG__REPAIR__ENABLE: "true"
+              # `AUTH__OIDC__ISSUER` needs the trailing slash. Role model: 2.x
+              # has no admin claim (every SSO user is an admin), so the authentik
+              # application is bound to group `Platform` and NOT `Media`.
+              INFINIDYSK__AUTH__OIDC__ISSUER: https://sso.brauni.dev/application/o/infinidysk/
+              INFINIDYSK__AUTH__OIDC__CLIENT_ID: infinidysk
+              INFINIDYSK__AUTH__OIDC__REDIRECT_URI: https://infinidysk.480p.com/auth/oidc/callback
+              INFINIDYSK__AUTH__OIDC__SCOPES: openid profile email
+              INFINIDYSK__AUTH__OIDC__USERNAME_CLAIM: preferred_username
+              # Used for STRM links and as the OIDC redirect fallback.
+              INFINIDYSK__NETWORK__PUBLIC_URL: https://infinidysk.480p.com
+              # Prometheus export on `/metrics` behind the admin API key.
+              INFINIDYSK__METRICS__PROMETHEUS: "true"
             envFrom:
               - secretRef:
                   name: infinidysk-secret
             probes:
-              # /healthz is the frontend: it answers while migrations and
-              # long-running maintenance run, so it is the honest liveness
-              # signal. First start on an empty /config still runs migrations
-              # before the backend serves.
               startup:
                 enabled: true
                 custom: true
@@ -232,33 +134,21 @@ spec:
             resources:
               requests:
                 cpu: 100m
-                memory: 1Gi
+                memory: 512Mi
               limits:
-                # node + .NET for a ~5.5k-release library. If the heap ever
-                # dominates, cap it with DOTNET_GCHeapHardLimitPercent rather
-                # than lowering the cgroup (GC would thrash instead of reclaim).
-                memory: 8Gi
+                memory: 4Gi
             securityContext:
-              # The entrypoint must start as root: it creates the PUID/PGID
-              # user (needs a writable /etc), repairs /config ownership and then
-              # drops to that user via su-exec. readOnlyRootFilesystem is
-              # therefore off — the narrow cap set is the compensating control.
-              runAsUser: 0
-              runAsGroup: 0
-              runAsNonRoot: false
+              runAsUser: 1000
+              runAsGroup: 1000
+              runAsNonRoot: true
               allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
-                add:
-                  - SETUID
-                  - SETGID
-                  - CHOWN
-          # InfiniDysk resolves the library symlinks (targets under
-          # <MOUNT_DIR>/.ids) for its health/repair checks, so it needs its own
-          # WebDAV view at the same path the consumers use. Loopback on 8080
-          # keeps the traffic inside the pod's network namespace.
+          # Loopback WebDAV mount at /aio/remote/infinidysk so library symlinks
+          # (absolute targets under <mount-dir>/.ids) resolve for the app's own
+          # health/repair checks.
           rclone-infinidysk:
             image:
               repository: docker.io/rclone/rclone
@@ -294,25 +184,20 @@ spec:
                   --cache-dir=/cache
             env:
               RCLONE_CONFIG_INFINIDYSK_TYPE: webdav
-              # Include the trailing slash: rclone appends paths to the URL.
-              RCLONE_CONFIG_INFINIDYSK_URL: http://127.0.0.1:8080/
+              RCLONE_CONFIG_INFINIDYSK_URL: http://127.0.0.1:3000/
               RCLONE_CONFIG_INFINIDYSK_VENDOR: other
               RCLONE_CONFIG_INFINIDYSK_USER:
                 valueFrom:
                   secretKeyRef:
                     name: infinidysk-secret
-                    key: NZBDAV_CONFIG__WEBDAV__USER
+                    key: INFINIDYSK__WEBDAV__USER
               RCLONE_CONFIG_INFINIDYSK_PASS_RAW:
                 valueFrom:
                   secretKeyRef:
                     name: infinidysk-secret
-                    key: NZBDAV_CONFIG__WEBDAV__PASS
-              # A remote without a config file does not get pacer_min_sleep;
-              # without it one unservable file slows every other read down.
+                    key: INFINIDYSK__WEBDAV__PASSWORD
               RCLONE_CONFIG_INFINIDYSK_PACER_MIN_SLEEP: "0"
             probes:
-              # The mount is either visible or it is not; listing it fails on a
-              # dead FUSE mount, and the tree contents change as imports land.
               liveness: &rclone-probes
                 enabled: true
                 custom: true
@@ -351,20 +236,14 @@ spec:
       app:
         controller: infinidysk
         ports:
-          # Frontend: UI, SABnzbd API, /api, /ws (the Gateway target).
+          # UI + SABnzbd API + WebDAV in one.
           http:
             port: 3000
-          # Backend WebDAV: rclone clients only. Deliberately not exposed through
-          # the Gateway — in-cluster consumers talk to it directly.
-          webdav:
-            port: 8080
     persistence:
       config:
         existingClaim: infinidysk
         globalMounts:
           - path: /config
-      # The library itself: the *arr imports land here and InfiniDysk reads it
-      # for health/repair (LIBRARY_DIR above).
       symlinks:
         existingClaim: symlinks
         globalMounts:
@@ -373,6 +252,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      var-tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /var/tmp
       fuse:
         type: hostPath
         hostPath: /dev/fuse
@@ -383,7 +266,6 @@ spec:
               - path: /dev/fuse
       rclone-cache:
         type: emptyDir
-        # Hard backstop for the rclone cap (5G).
         sizeLimit: 6Gi
         advancedMounts:
           infinidysk:

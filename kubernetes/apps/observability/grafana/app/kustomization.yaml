@@ -6,7 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./envoy-tls-grafanadashboard.yaml
   - ./grafanadashboard.yaml
-  - ./infinidysk-v2-grafanadashboard.yaml
+  - ./infinidysk-grafanadashboard.yaml
   - ./prowlarr-grafanadashboard.yaml
   - ./proxmox-grafanadashboard.yaml
   - ./helmrelease.yaml
@@ -15,9 +15,9 @@ configMapGenerator:
   - name: envoy-tls-dashboard
     files:
       - envoy-tls.json=./resources/envoy-tls.json
-  - name: infinidysk-v2-dashboard
+  - name: infinidysk-dashboard
     files:
-      - infinidysk-v2.json=./resources/infinidysk-v2.json
+      - infinidysk.json=./resources/infinidysk.json
   - name: prowlarr-dashboard
     files:
       - prowlarr.json=./resources/prowlarr.json

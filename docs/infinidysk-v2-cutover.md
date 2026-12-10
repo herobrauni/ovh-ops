@@ -1,5 +1,9 @@
 # InfiniDysk 2.x — backend and cutover runbook
 
+> **Status 2026-12-08: 1.x RETIRED.** `media/infinidysk-v2` was promoted to `media/infinidysk` and
+> the 1.x manifests/rollback state were retired. Kept as a historical cutover record; current
+> operational notes live in `docs/agents/media.md`.
+>
 > **Status 2026-11-20: CUTOVER COMPLETE.** `media/infinidysk-v2` serves the canonical
 > `https://infinidysk.480p.com` (2.0.0-beta.10, Rust, PostgreSQL store `infinidysk_v2`, real
 > `symlinks` farm, full provider allowances, OIDC via authentik, `/metrics` scraped with its admin

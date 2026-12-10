@@ -8,79 +8,24 @@ Part of the `AGENTS.md` topic guides (`docs/agents/`). Read when working on anyt
 
 - InfiniDysk is the media download backend (Usenet/NZB via a SABnzbd-compatible API); import strategy is `symlinks`, and the consumer farm lives on the `symlinks` PVC mounted at `/aio/symlinks` (plex_hd, plex_4k, other, …). Media servers read the farm; subtitle sidecars write next to the farm symlink.
 - Remote mounts use **rclone sidecar containers co-located in each app pod** (not a CSI driver): the sidecar runs `rclone mount` with `Bidirectional` mount propagation on a host `/tmp` path; the app container picks the mount up via `HostToContainer` propagation. Mount lifecycle ties to the app pod and mount failures surface as sidecar probe failures that block the pod. Canonical pattern: `kubernetes/apps/media/sonarr/app/helmrelease.yaml` / `media/media-debug/app/helmrelease.yaml`.
-- rclone's password obfuscation is **not deterministic**, so sidecars take the raw WebDAV password and run `rclone obscure` in their entrypoint instead of keeping a second stored copy. The credentials come from `media/infinidysk-v2-secret` (`INFINIDYSK__WEBDAV__USER` / `INFINIDYSK__WEBDAV__PASSWORD`): the v1 `infinidysk-secret` and its `NZBDAV_CONFIG__WEBDAV__*` keys vanished with the pruned v1 ExternalSecret, so a consumer pod recreated against the old name sits in `CreateContainerConfigError` while its neighbours keep running on already-resolved env.
+- rclone's password obfuscation is **not deterministic**, so sidecars take the raw WebDAV password and run `rclone obscure` in their entrypoint instead of keeping a second stored copy. The credentials come from `media/infinidysk-secret` (`INFINIDYSK__WEBDAV__USER` / `INFINIDYSK__WEBDAV__PASSWORD`).
 - s6-overlay images (`linuxserver/*`, `syncthing/syncthing`, …) must NOT get `runAsNonRoot`/`runAsUser` — see `docs/agents/app-notes.md`.
 
 ## InfiniDysk (`media/infinidysk`)
 
-Two processes: frontend `:3000` (admin UI, SABnzbd API, `/api`, `/ws` — the only port published through the Gateway) and backend `:8080` (WebDAV). Facts that are not obvious from the manifests:
+Runs **InfiniDysk 2.x** (`ghcr.io/infinidysk/infinidysk-next`, Rust, PostgreSQL store `infinidysk`; v1 was retired on 2026-12-08 and `infinidysk-v2` was renamed to `infinidysk` — historical cutover log: `docs/infinidysk-v2-cutover.md`). Serves UI, SABnzbd API, WebDAV, and `/metrics` on single port **3000**. Facts not obvious from the manifests:
 
-1. rclone must connect to **8080 directly** — proxying through 3000 costs throughput and makes the UI log an operator warning.
-2. Every Git-owned setting is an `NZBDAV_CONFIG__*` env var (the "headless" overlay: `api.import-strategy` → `NZBDAV_CONFIG__API__IMPORT_STRATEGY`). An **unknown key aborts startup**, and so does an unknown _property_ inside the structured JSON blobs (`usenet.providers`, `arr.instances`, …) whose property names are PascalCase. The config is therefore **not forward compatible**: rolling back to an older image after adopting a new property fails to boot instead of ignoring it.
-3. The entrypoint must start as root: it creates the `PUID`/`PGID` user, repairs `/config` ownership and `su-exec`s to UID 1000, so `readOnlyRootFilesystem` cannot be enabled (`adduser` writes `/etc`); the narrow cap set `SETUID/SETGID/CHOWN` is the compensating control (see the helmrelease).
-4. `rclone.mount-dir` must be **identical** in the pod and every consumer (symlink targets embed it) — hence no remote path mappings. InfiniDysk also resolves library symlinks for health/repair, so it runs a **loopback self-mount** (`http://127.0.0.1:8080/`, same pod netns) at `/aio/remote/infinidysk`.
-5. `webdav.enforce-readonly` is deliberately unset — the *arrs delete the import source after a symlink move and clean up completed entries.
-6. InfiniDysk **rejects compressed RAR/7z payloads** (only stored/`m0` archives and direct media stream), so older RAR-packed items fail their SAB job and fall back to an *arr re-grab.
-7. There is no Plex/Jellyfin push-scan integration — both servers need periodic library scans.
-8. Consumer sidecars need `--links` (turns `*.rclonelink` into real symlinks into `.ids`) — which the retired backend's sidecars specifically lacked. **Every new consumer must be added to `media/infinidysk/app/ciliumnetworkpolicy.yaml` in the same commit**, or its FUSE mount serves an empty tree and stalls the rollout.
-9. The main database is PostgreSQL: `DATABASE_PROVIDER=postgres` + `DATABASE_CONNECTION_STRING` (ADO.NET form `Host=…;Port=5432;Database=…;Username=…;Password=…`), from `/cloudnative-pg/infinidysk_postgres_*` (role+DB on `postgres18`) with a `postgres-init` initContainer. Its DB secrets are defined **locally** rather than via `components/cnpg`, because composing the component's discrete `host`/`port`/`db`/`user` keys into one connection string inside the pod does not work — app-template renders `env` in **sorted key order**, so `DATABASE_CONNECTION_STRING` resolves before `PGPORT` and `$(VAR)` placeholders reach Npgsql literally (`System.FormatException: Couldn't set port`). Patch targets also can't reach component output from an app-level `kustomization.yaml` (and a `spec.patches` entry in `ks.yaml` would collide with the globally injected drift-detection patch).
-10. PostgreSQL main-DB support is **new-install only** — the app refuses to start if `/config/db.sqlite` already exists, and there is no SQLite→PostgreSQL migration (delete the file while stopped). Only the _main_ store moves: `metrics.sqlite`, `warden.db`, the NZB corpus and `blobs/` stay on `/config` (kopiur covers those) while the PG database needs its own `pg_dump` backup.
-11. `arr.instances` hosts must use port **80**: all four *arr Services expose 80 (the Radarrs map `80 -> 7878` via `targetPort`), so `radarr:7878` from another pod times out instead of failing fast.
-12. The provider allowances are **split 80/20** while the 2.x test instance runs on the same accounts: 1.x holds 40/60/20/40/80 and `infinidysk-v2` holds 10/15/5/10/20 (`infinidysk-v2/app/externalsecret.yaml` also carries the 20 % share in `INFINIDYSK__PROVIDERS`, since `NZBDAV_CONFIG__*` is import-only for 2.x). Every allowance divides evenly by 5 — keep the sums at the plan limits or providers refuse connections. Table: `docs/infinidysk-v2-cutover.md`.
-13. Probes: frontend has `/api` health endpoints; `media/media-debug` is the canonical consumer (busybox + `rclone-infinidysk` sidecar + `symlinks` PVC at `/aio/symlinks` — one shell shows source tree and consumer view; it's the canary where sidecar flag changes land first).
-14. Sign-in is **native OIDC** (frontend ≥0.10.0, PKCE authorization-code), not forward auth: `OIDC_ISSUER`/`_CLIENT_ID`/`_REDIRECT_URI`/`_SCOPES`/`_USERNAME_CLAIM`/`_ADMIN_CLAIM{,_VALUE}` are plain **frontend process** env vars (not `NZBDAV_CONFIG__*`), the client secret comes from `/infinidysk/OIDC_CLIENT_SECRET` through `envFrom`, and the host has no `components/authentik` SecurityPolicy, no `outpost-routes.yaml` entry and no proxy provider (retired by `blueprints/infinidysk-oidc.yaml`). Consequences: a partial config disables OIDC instead of failing the pod (local admin login is the break-glass), the **whole frontend including the SABnzbd API is internet-reachable up to app auth** (API key / session — the extAuth hop used to hide it), and role mapping is `groups` `Platform` = admin vs read-only for everyone else, which the docs call a UI role and explicitly _not_ a security boundary.
-15. The OIDC redirect URI is **pinned** to `https://infinidysk.480p.com/auth/oidc/callback` in both the app env and the provider (`matching_mode: strict`); the route is fixed in the frontend (`frontend/server/oidc-routes.ts`), and leaving it to `general.base-url` only adds a proxy-header dependency. `OIDC_ISSUER` needs the trailing slash — authentik's discovery document hangs off `…/application/o/infinidysk/`.
-16. **Completed releases are symlinks with absolute targets** (`-> /aio/remote/infinidysk/.ids/…`),
-    so they only resolve in a pod mounting the tree at that exact path — every consumer mounts
-    `/aio/remote/infinidysk`, and an rclone `--links` mount elsewhere yields dangling links. Any
-    consumer that _copies_ a finished release must also dereference (`cp -L`) and must tolerate the
-    files being links: importers that skip symlinked entries see an empty release. Archived payloads
-    are decompressed only when the members are **stored** (`-m0`); compression is rejected on import
-    (`/v1/features/archives`), which is why RAR-packed ebook releases fail while scene video works.
-
-## InfiniDysk 2.x — the serving backend since 2026-11-20
-
-`media/infinidysk-v2` (`ghcr.io/infinidysk/infinidysk-next`, Rust, `v2.0.0-beta.N`,
-PostgreSQL store `infinidysk_v2`) serves the media stack. The 1.x app (`media/infinidysk`) is
-**frozen at `replicas: 0`** with its PVC and database intact — rollback recipe, postmortem and the
-upstream gap list: `docs/infinidysk-v2-cutover.md`.
-
-Sign-in is **native OIDC** against authentik at `https://infinidysk.480p.com`
-(provider/app `infinidysk-v2`, canonical host `infinidysk.480p.com`, bound to group **`Platform`** — 2.x makes every SSO user an admin,
-so `Media` must not be bound; local login is forced on as break-glass). The route carries no
-`components/authentik` SecurityPolicy and is absent from `outpost-routes.yaml`, same reasoning as
-1.x's host. Everything below in this section still applies to 2.x except where noted; the deltas are:
-
-1. **Consumers keep their rclone sidecars and the built-in FUSE mount stays off**
-   (`INFINIDYSK__MOUNT__FUSE=false`): a FUSE mount lives in one pod's host namespace, so ten
-   consumer pods would need node pinning and share one mount provider as a failure domain.
-2. **2.x serves UI + SABnzbd API + WebDAV on 3000** (1.x's backend port 8080 is gone), so a
-   consumer swap is one `RCLONE_CONFIG_INFINIDYSK_URL` line. The SAB/API key is imported, so the
-   *arr download-client credentials do not change either.
-3. **Both PVCs are one-time CSI clones** (`app/pvc.yaml` + `app/volumesnapshot.yaml`, RBD/CephFS
-   `VolumeSnapshot` → `dataSourceRef`, same shape as `media/firefly3`), and the DB is a manual
-   `pg_dump` clone `infinidysk_v2`. Never point it at the live `symlinks` claim — 2.x prunes dead
-   library links, which would hit the production farm.
-4. **`NZBDAV_CONFIG__*` is import-only in 2.x.** The first start reads the 1.x overlay (env, not
-   the DB — none of our settings live in `ConfigItems`) plus the `DATABASE_PROVIDER` clone to stage
-   the 1.x install; afterwards those variables are ignored and the durable surface is `INFINIDYSK__*`
-   with **snake_case** JSON.
-5. **What 2.x does not have:** PAR2 gap repair (its "repair" = recheck + Arr replacement, so the
-   103 MB `repair-segments` patch store has no successor), configurable `QueueRules` (hardcoded), a
-   per-category article/importable-media switch, and `OIDC_ADMIN_CLAIM` (**every** SSO user is an
-   admin). Indexers/search/Warden/Preflight/Watchtower are "not planned" — unused here.
-6. **`/metrics` sits behind the admin API key** in 2.x, unlike 1.x's unauthenticated backend port.
-7. **The admin API is `/api/v1/…` with `X-Api-Key`** (plain `/api/…` 401s); the key is the settings
-   row `auth.api_key` in `/config/infinidysk.sqlite`, and `sqlite3 -readonly` against that file works
-   while the app runs (WAL, one writer). The 1.x WebDAV **and** admin password do not survive the
-   import in beta.10 despite the report claiming otherwise — force the WebDAV one with
-   `INFINIDYSK__WEBDAV__PASSWORD` or every rclone sidecar 401s. `other` is a _manual_ category in
-   2.x, not an entry in `sab.categories`.
-8. **2.x keeps the NZB blobs inside its database** (SQLite or PostgreSQL), not in `/config/blobs`:
-   the 7.2 GB 1.x blob folder becomes ~3.6 GB of PG data, the nightly `pg_dumpall` grows by 4.1 GiB
-   gzipped, and after a cutover the 1.x leftovers in `/config` (blobs, `db.sqlite*`,
-   `repair-segments/`, `metrics.sqlite*`, `data-protection/`) are dead weight — the UI's "1.x data"
-   panel lists only `db.sqlite*` + `blobs` and has no delete endpoint, so they go by hand.
+1. **Per-pod rclone sidecars stay and the built-in FUSE mount stays off** (`INFINIDYSK__MOUNT__FUSE=false`): a FUSE mount lives in one pod's host namespace, so consumer pods would need node pinning and share one mount provider as a failure domain.
+2. **Settings surface is `INFINIDYSK__*` (env > database > defaults) with snake_case JSON**, and `INFINIDYSK_DATABASE_URL` has **one** underscore (startup variable, not `INFINIDYSK__*`). `NZBDAV_CONFIG__*` was only read during the 1.x->2.x import and is no longer used.
+3. **`INFINIDYSK__MOUNT__DIR` (`/aio/remote/infinidysk`) must be identical** in the pod and every consumer (completed releases are symlinks with absolute targets `-> /aio/remote/infinidysk/.ids/…`) — hence no remote path mappings. InfiniDysk also resolves library symlinks for health/repair via a **loopback self-mount** (`http://127.0.0.1:3000/`, same pod netns) at `/aio/remote/infinidysk`. Any consumer that _copies_ a finished release must dereference (`cp -L`) and tolerate symlinked entries.
+4. **Every consumer sidecar needs `--links`** (turns `*.rclonelink` into real symlinks into `.ids`) and **must be added to `media/infinidysk/app/ciliumnetworkpolicy.yaml` in the same commit**, or its FUSE mount serves an empty tree and stalls the rollout.
+5. **PostgreSQL store**: `INFINIDYSK_DATABASE_URL` points at database `infinidysk` on `postgres18`, kept locally in `media/infinidysk/app/externalsecret.yaml` rather than `components/cnpg` because app-template renders `env` in sorted key order (breaking `$(VAR)` composition) and the app takes a single connection URL. 2.x keeps the NZB blobs inside PostgreSQL (~3.6 GB; see `pgdumpall.yaml` `20Gi` deep-verify capacity). `/config` (`metrics.sqlite`, logs) is backed up by `components/kopiur`.
+6. **`INFINIDYSK__ARR_INSTANCES` hosts must use port 80**: all four *arr Services expose 80 (the Radarrs map `80 -> 7878` via `targetPort`), so `radarr:7878` from another pod times out instead of failing fast. Fixed UUID `id`s on both providers and *arr instances preserve stats and quota usage across restarts.
+7. **There is no Plex/Jellyfin push-scan integration** in InfiniDysk — both servers use periodic library scans (and `infinidysk-sync-helper` triggers scans for manual `other`-category NZBs).
+8. **Probes & canary**: `/healthz` serves unauthenticated probes; `media/media-debug` is the canonical consumer (busybox + `rclone-infinidysk` sidecar + `symlinks` PVC at `/aio/symlinks`).
+9. **Sign-in is native OIDC** against authentik at `https://infinidysk.480p.com` (`blueprints/infinidysk-oidc.yaml`, client `infinidysk`, bound to group **`Platform`** — 2.x dropped `OIDC_ADMIN_CLAIM` and makes every SSO user an admin, so `Media` must not be bound; `INFINIDYSK__AUTH__LOCAL_LOGIN=true` stays on as break-glass). The HTTPRoute carries no `components/authentik` SecurityPolicy and is absent from `outpost-routes.yaml`, so the SABnzbd API on `:3000` is internet-reachable up to API-key auth. `INFINIDYSK__AUTH__OIDC__ISSUER` needs the trailing slash (`…/application/o/infinidysk/`), and `INFINIDYSK__AUTH__OIDC__REDIRECT_URI` is pinned strictly to `https://infinidysk.480p.com/auth/oidc/callback`.
+10. **`/metrics` sits behind the admin API key** (`INFINIDYSK__AUTH__API_KEY` from `/infinidysk/ADMIN_API_KEY`, separate from `/infinidysk/API_KEY` used for SABnzbd); `ServiceMonitor/infinidysk` sends it as Bearer auth.
+11. **2.x behavioural notes**: no PAR2 gap repair (`auto_repair` = recheck + Arr replacement), hardcoded `QueueRules`, `other` is a manual category (`sab.manual_category`), and archived payloads are decompressed only when members are **stored** (`-m0`, so compressed RAR/7z payloads are rejected on import).
 
 ## `media/infinidysk-sync-helper` (manual NZBs)
 
@@ -90,7 +35,7 @@ A busybox poller with a **read-only** `rclone-infinidysk` sidecar (`--links`, `-
 2. `mode=history` ignores `limit` (because `api.ignore-history-limit` is on), so every slot must be processed — polling only the newest one stalls behind a Downloading item.
 3. Slots arrive as one compact `},{`-joined line, and a `read` loop over a split without a terminating newline silently drops the last (newest) slot — 33 slots parsed as 32 once. Keep the trailing-newline handling.
 4. `DRY_RUN=1` / `CLEAR_JOBS=0` place links without touching history (first run against an untrusted backend).
-5. Its ingress (3000 + 8080) lives in `media/infinidysk/app/ciliumnetworkpolicy.yaml` like every other consumer, and it is allowlisted in both `util/check_security_invariants.sh` lists.
+5. Its ingress (port 3000) lives in `media/infinidysk/app/ciliumnetworkpolicy.yaml` like every other consumer, and it is allowlisted in both `util/check_security_invariants.sh` lists.
 6. After a pass that placed something it refreshes Jellyfin's `Other` library (`POST /Items/<id>/Refresh?Recursive=true`, library id resolved by name from `/Library/MediaFolders` at runtime). `POST /Library/Media/Updated` is a 204 no-op for that library (`EnableRealtimeMonitor` off in its `options.xml`), and Jellyfin 12 accepts only `Authorization: MediaBrowser Token="<key>"` (`X-Emby-Token` and `?api_key=` are 401). The token is `/jellyfin/API_KEY` in Infisical (admin-scoped); a failed refresh is a WARN that never blocks placement.
 
 ## *arr apps
