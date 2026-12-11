@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/herobrauni/stalwart-alias-bridge
-              tag: latest@sha256:c8589892975474ec15dd6c0d122b9acffde355f582193cea3287b634c4e2c07d
+              tag: latest@sha256:69d3fb6c2db11de51ee3a113264b16726bf45a292cf0ac67e327651b63b6ec5e
             env:
               LISTEN_ADDR: ":8080"
               STALWART_URL: http://stalwart-mgmt.stalwart.svc.cluster.local:8080
