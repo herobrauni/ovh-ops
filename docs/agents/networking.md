@@ -18,6 +18,12 @@ Gateway/Envoy tuning, or tailnet-only exposure.
 - Downstream TLS is TLS 1.3 only, with hybrid post-quantum key exchange first: `ecdhCurves: [X25519MLKEM768, X25519, P-384]` and no P-256 in the list. The only client of these listeners is the cloudflared tunnel, so nothing loses reachability, and a classical-only fallback would keep the harvest-now-decrypt-later exposure open. Leaf keys are ECDSA P-384 on the edge and mail Certificates (`privateKey.size: 384`).
 - Envoy already negotiates the hybrid group from its own defaults, so the explicit curve list exists to survive a future default change. `common/prometheusrule.yaml` alerts when the hybrid share drops below half, when a handshake lands below TLS 1.3, and when P-256 appears; the Grafana dashboard `Network / Envoy / TLS` shows the split by group and version.
 
+## Cloudflare edge: 100 MiB per-request body cap
+
+- Everything under `*.brauni.dev` / `*.480p.com` / `*.riki.boo` is proxied through the Cloudflare Tunnel, so the **plan-level request body cap applies to uploads**: on the Free plan it is exactly **100 MiB (104,857,600 bytes)** inclusive — measured 2026-11: `104857600` bytes reaches Envoy/Immich, `104857601` bytes gets Cloudflare's own `413 Payload Too Large` HTML page. A rejected request never reaches cloudflared/Envoy, so it leaves **no** trace in cluster logs (no Envoy 413, nothing in the app).
+- The Immich web client uploads each asset as **one** multipart `POST /api/assets` (no chunking) and the server exposes no chunked-upload route, so files >100 MiB fail with the generic `unable_to_upload_file` toast while everything ≤100 MiB works — do not chase Immich/Envoy/CNPG settings for this. Above the cap you must bypass the edge (tailnet ingress, in-cluster CLI) or split the file.
+- Cloudflare cache is never involved in uploads (POST ⇒ `cf-cache-status: DYNAMIC`); it only caches static assets (`HIT` on `/_app/*`).
+
 ## plex HTTPRoute / BackendTrafficPolicies
 
 - The plex HTTPRoute (`media/plex`) uses named rules with `X-Plex-Http-Pipeline: infinite` set on **every** rule — PMS closes idle keep-alive connections after 20s otherwise, so Envoy must own the upstream pool — plus two route-level BackendTrafficPolicies: `plex` adds `requestBuffer 1Mi` + `connectionIdleTimeout 300s`, while `plex-events` (targetRef `sectionName: events`) re-sets the same timeout **without** requestBuffer because request buffering hangs WebSocket upgrades (`/:/eventsource`, `/:/websockets`).
