@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./envoy.yaml
   - ./certificates.yaml
+  - ./clienttrafficpolicy.yaml
