@@ -44,6 +44,11 @@ spec:
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --concurrent=10
+            target:
+              kind: Deployment
+              name: (helm-controller|source-controller)
+          - # Increase the dependency requeue frequency
+            patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --requeue-dependency=5s
