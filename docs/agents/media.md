@@ -6,6 +6,8 @@ Part of the `AGENTS.md` topic guides (`docs/agents/`). Read when working on anyt
 
 ## Storage architecture
 
+See the [CSI pilot assessment](../media-mounts.md) for alternatives and acceptance tests. It does not change the current sidecar design.
+
 - InfiniDysk is the media download backend (Usenet/NZB via a SABnzbd-compatible API); import strategy is `symlinks`, and the consumer farm lives on the `symlinks` PVC mounted at `/aio/symlinks` (plex_hd, plex_4k, other, …). Media servers read the farm; subtitle sidecars write next to the farm symlink.
 - Remote mounts use **rclone sidecar containers co-located in each app pod** (not a CSI driver): the sidecar runs `rclone mount` with `Bidirectional` mount propagation on a host `/tmp` path; the app container picks the mount up via `HostToContainer` propagation. Mount lifecycle ties to the app pod and mount failures surface as sidecar probe failures that block the pod. Canonical pattern: `kubernetes/apps/media/sonarr/app/helmrelease.yaml` / `media/media-debug/app/helmrelease.yaml`.
 - rclone's password obfuscation is **not deterministic**, so sidecars take the raw WebDAV password and run `rclone obscure` in their entrypoint instead of keeping a second stored copy. The credentials come from `media/infinidysk-secret` (`INFINIDYSK__WEBDAV__USER` / `INFINIDYSK__WEBDAV__PASSWORD`).
