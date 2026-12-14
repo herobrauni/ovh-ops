@@ -10,6 +10,7 @@ on:
       - kubernetes/**
       - util/check_drift_detection.sh
       - util/check_security_invariants.sh
+      - util/check_vendored_operator_sync.sh
   push:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - kubernetes/**
       - util/check_drift_detection.sh
       - util/check_security_invariants.sh
+      - util/check_vendored_operator_sync.sh
   workflow_dispatch:
 
 permissions:
