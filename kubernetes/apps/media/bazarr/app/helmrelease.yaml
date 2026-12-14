@@ -3,7 +3,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: &app bazarr
+  name: &app ${APP}
 spec:
   chartRef:
     kind: OCIRepository
@@ -21,11 +21,11 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
     controllers:
-      bazarr:
+      ${APP}:
         replicas: 1
         annotations:
           reloader.stakater.com/auto: "true"
-          secret.reloader.stakater.com/reload: bazarr-secret
+          secret.reloader.stakater.com/reload: ${APP}-secret
         initContainers:
           # Copy the seeded config.yaml into the PVC once. Auth is handled by
           # Authentik at the gateway (SecurityPolicy on the HTTPRoute, same
@@ -81,7 +81,7 @@ spec:
               tag: 1.6.2@sha256:6c40dfa683f767d28d1dc502837ed0a5a57682a84231f03e704e2b3f61b25a46
             envFrom:
               - secretRef:
-                  name: bazarr-secret
+                  name: ${APP}-secret
             probes:
               liveness:
                 enabled: true
@@ -138,11 +138,11 @@ spec:
               - /bin/sh
               - -c
               - |
-                umount -l /host-mount/rclone-bazarr-infinidysk 2>/dev/null || true
-                mkdir -p /host-mount/rclone-bazarr-infinidysk
+                umount -l /host-mount/rclone-${APP}-infinidysk 2>/dev/null || true
+                mkdir -p /host-mount/rclone-${APP}-infinidysk
                 export RCLONE_CONFIG_INFINIDYSK_PASS="$(rclone obscure "$RCLONE_CONFIG_INFINIDYSK_PASS_RAW")"
                 unset RCLONE_CONFIG_INFINIDYSK_PASS_RAW
-                exec rclone mount infinidysk:/ /host-mount/rclone-bazarr-infinidysk \
+                exec rclone mount infinidysk:/ /host-mount/rclone-${APP}-infinidysk \
                   --links \
                   --poll-interval=0 \
                   --dir-cache-time=20s \
@@ -189,7 +189,7 @@ spec:
                     command:
                       - /bin/sh
                       - -c
-                      - mountpoint -q /host-mount/rclone-bazarr-infinidysk && ls /host-mount/rclone-bazarr-infinidysk >/dev/null
+                      - mountpoint -q /host-mount/rclone-${APP}-infinidysk && ls /host-mount/rclone-${APP}-infinidysk >/dev/null
                   initialDelaySeconds: 10
                   periodSeconds: 30
                   timeoutSeconds: 10
@@ -203,7 +203,7 @@ spec:
                     command:
                       - /bin/sh
                       - -c
-                      - mountpoint -q /host-mount/rclone-bazarr-infinidysk && ls /host-mount/rclone-bazarr-infinidysk >/dev/null
+                      - mountpoint -q /host-mount/rclone-${APP}-infinidysk && ls /host-mount/rclone-${APP}-infinidysk >/dev/null
                   failureThreshold: 30
                   periodSeconds: 5
             securityContext:
@@ -217,7 +217,7 @@ spec:
                   - ALL
     service:
       app:
-        controller: bazarr
+        controller: ${APP}
         ports:
           http:
             port: *port
@@ -233,9 +233,9 @@ spec:
       # (written to this same file at runtime) always win afterwards.
       config-seed:
         type: secret
-        name: bazarr-config-secret
+        name: ${APP}-config-secret
         advancedMounts:
-          bazarr:
+          ${APP}:
             config-init:
               - path: /config-seed
                 readOnly: true
@@ -259,7 +259,7 @@ spec:
         hostPath: /dev/fuse
         hostPathType: CharDevice
         advancedMounts:
-          bazarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /dev/fuse
       rclone-cache-infinidysk:
@@ -267,7 +267,7 @@ spec:
         # Hard backstop for the rclone cap (5G).
         sizeLimit: 6Gi
         advancedMounts:
-          bazarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /cache
       host-tmp:
@@ -275,7 +275,7 @@ spec:
         hostPath: /tmp
         hostPathType: Directory
         advancedMounts:
-          bazarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /host-mount
                 mountPropagation: Bidirectional
@@ -283,10 +283,10 @@ spec:
       # folders — the same path pattern the *arrs use for posters/.nfo.
       infinidysk:
         type: hostPath
-        hostPath: /tmp/rclone-bazarr-infinidysk
+        hostPath: /tmp/rclone-${APP}-infinidysk
         hostPathType: DirectoryOrCreate
         advancedMounts:
-          bazarr:
+          ${APP}:
             app:
               - path: /aio/remote/infinidysk
                 mountPropagation: HostToContainer

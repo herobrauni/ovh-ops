@@ -3,7 +3,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: &app radarr
+  name: &app ${APP}
 spec:
   chartRef:
     kind: OCIRepository
@@ -18,11 +18,11 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
     controllers:
-      radarr:
+      ${APP}:
         replicas: 1
         annotations:
           reloader.stakater.com/auto: "true"
-          secret.reloader.stakater.com/reload: servarr-secret,radarr-pguser-secret
+          secret.reloader.stakater.com/reload: servarr-secret,${APP}-pguser-secret
         initContainers:
           01-init-db:
             image:
@@ -30,7 +30,7 @@ spec:
               tag: 18.7@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
             envFrom:
               - secretRef:
-                  name: radarr-initdb-secret
+                  name: ${APP}-initdb-secret
         containers:
           app:
             image:
@@ -47,7 +47,7 @@ spec:
                   secretKeyRef:
                     name: servarr-secret
                     key: API_KEY
-              RADARR__INSTANCENAME: Radarr
+              RADARR__INSTANCENAME: ${APP_TITLE}
               RADARR__PORT: &port 7878
               RADARR__LOG__LEVEL: info
               RADARR__THEME: dark
@@ -55,7 +55,7 @@ spec:
               RADARR__POSTGRES__HOST:
                 valueFrom:
                   secretKeyRef:
-                    name: &pguser radarr-pguser-secret
+                    name: &pguser ${APP}-pguser-secret
                     key: host
               RADARR__POSTGRES__MAINDB:
                 valueFrom:
@@ -139,11 +139,11 @@ spec:
               - /bin/sh
               - -c
               - |
-                umount -l /host-mount/rclone-radarr-infinidysk 2>/dev/null || true
-                mkdir -p /host-mount/rclone-radarr-infinidysk
+                umount -l /host-mount/rclone-${APP}-infinidysk 2>/dev/null || true
+                mkdir -p /host-mount/rclone-${APP}-infinidysk
                 export RCLONE_CONFIG_INFINIDYSK_PASS="$(rclone obscure "$RCLONE_CONFIG_INFINIDYSK_PASS_RAW")"
                 unset RCLONE_CONFIG_INFINIDYSK_PASS_RAW
-                exec rclone mount infinidysk:/ /host-mount/rclone-radarr-infinidysk \
+                exec rclone mount infinidysk:/ /host-mount/rclone-${APP}-infinidysk \
                   --links \
                   --poll-interval=0 \
                   --dir-cache-time=20s \
@@ -190,7 +190,7 @@ spec:
                     command:
                       - /bin/sh
                       - -c
-                      - mountpoint -q /host-mount/rclone-radarr-infinidysk && ls /host-mount/rclone-radarr-infinidysk >/dev/null
+                      - mountpoint -q /host-mount/rclone-${APP}-infinidysk && ls /host-mount/rclone-${APP}-infinidysk >/dev/null
                   initialDelaySeconds: 10
                   periodSeconds: 30
                   timeoutSeconds: 10
@@ -204,7 +204,7 @@ spec:
                     command:
                       - /bin/sh
                       - -c
-                      - mountpoint -q /host-mount/rclone-radarr-infinidysk && ls /host-mount/rclone-radarr-infinidysk >/dev/null
+                      - mountpoint -q /host-mount/rclone-${APP}-infinidysk && ls /host-mount/rclone-${APP}-infinidysk >/dev/null
                   failureThreshold: 30
                   periodSeconds: 5
             securityContext:
@@ -218,14 +218,14 @@ spec:
                   - ALL
     service:
       app:
-        controller: radarr
+        controller: ${APP}
         ports:
           http:
             port: 80
             targetPort: *port
     persistence:
       config:
-        existingClaim: radarr
+        existingClaim: ${APP}
       tmp:
         type: emptyDir
         globalMounts:
@@ -239,7 +239,7 @@ spec:
         hostPath: /dev/fuse
         hostPathType: CharDevice
         advancedMounts:
-          radarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /dev/fuse
       rclone-cache-infinidysk:
@@ -247,7 +247,7 @@ spec:
         # Hard backstop for the rclone cap (5G).
         sizeLimit: 6Gi
         advancedMounts:
-          radarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /cache
       host-tmp:
@@ -255,16 +255,16 @@ spec:
         hostPath: /tmp
         hostPathType: Directory
         advancedMounts:
-          radarr:
+          ${APP}:
             rclone-infinidysk:
               - path: /host-mount
                 mountPropagation: Bidirectional
       infinidysk:
         type: hostPath
-        hostPath: /tmp/rclone-radarr-infinidysk
+        hostPath: /tmp/rclone-${APP}-infinidysk
         hostPathType: DirectoryOrCreate
         advancedMounts:
-          radarr:
+          ${APP}:
             app:
               - path: /aio/remote/infinidysk
                 mountPropagation: HostToContainer

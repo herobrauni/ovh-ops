@@ -406,7 +406,7 @@ Create `kubernetes/components/authentik/`:
 
 - [x] **PR #1450**: Create `kubernetes/components/dnsendpoint` and migrate 39 single-endpoint `dnsendpoints.yaml` files.
 - [x] **PR #1448**: Create `kubernetes/components/authentik` extAuth component and migrate 10 media `SecurityPolicy` resources.
-- [ ] Convert `sonarr4k`, `radarr4k`, and `bazarr4k` to overlays of their 1080p base configurations.
+- [x] Convert `sonarr4k`, `radarr4k`, and `bazarr4k` to overlays of their 1080p base configurations.
 
 ### Phase 3: Media & Storage Streamlining (Namespace Scope)
 
