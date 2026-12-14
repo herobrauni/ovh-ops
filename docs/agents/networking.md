@@ -42,4 +42,6 @@ Gateway/Envoy tuning, or tailnet-only exposure.
 
 ## Cilium IP pool ownership
 
+Restore pruning in a separate reconciliation before deleting any other objects. Combining the two can leave live resources outside Flux inventory. Check both inventory and live objects after cleanup.
+
 `cilium-config` owns the cluster-scoped pool in `cilium/config/pool.yaml`. Bootstrap uses the same file. Keep the kube-api address (`10.10.8.10`) in range and the pool out of the `cilium` app inventory. Before moving a resource between Flux Kustomizations, disable pruning on the old owner and verify its inventory drops the resource before restoring pruning.
