@@ -18,3 +18,7 @@ spec:
       recordType: CNAME
       targets:
         - public.riki.boo
+    - dnsName: prometheus-write.riki.boo
+      recordType: CNAME
+      targets:
+        - public.riki.boo
