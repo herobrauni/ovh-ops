@@ -84,6 +84,6 @@ spec:
       name: prometheus-write
   basicAuth:
     users:
-      - clientRef:
-          name: prometheus-write-auth
-          namespace: observability
+      clientRef:
+        name: prometheus-write-auth
+        namespace: observability
