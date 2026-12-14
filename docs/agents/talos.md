@@ -33,3 +33,7 @@ The patches use typed documents (`Kube*Config`, `SysctlConfig`, `ResolverConfig`
 ## tuppr upgrades
 
 - A tuppr `KubernetesUpgrade`/`TalosUpgrade` that exhausts its job backoffLimit goes `Failed` terminally and will not retry on its own. After fixing the underlying cause, retrigger with `kubectl -n system-upgrade annotate kubernetesupgrade kubernetes tuppr.home-operations.com/reset="$(date)"` (same for `talosupgrade`); the re-run is a no-op fast-path when the actual node work already completed.
+
+## Bootstrap API endpoint
+
+`bootstrap:full` starts with a controller address and finishes by regenerating kubeconfig for the virtual IP. The `kube-api` Service comes from Flux via `kubernetes/apps/kube-system/cilium/config/l3.yaml`. The bootstrap Cilium hook applies only `config/pool.yaml`. Verify the virtual endpoint with a separate kubeconfig before replacing the working controller configuration.
