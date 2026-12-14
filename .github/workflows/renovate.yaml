@@ -81,7 +81,8 @@ jobs:
           # postUpgradeTasks (the immich-machine-learning pin sync) need shell
           # binaries from the image rather than Renovate-managed toolchains.
           RENOVATE_BINARY_SOURCE: global
-          RENOVATE_ALLOWED_POST_UPGRADE_COMMANDS: '["^bash util/"]'
+          # Only the immich-machine-learning pin sync may run as a postUpgradeTask.
+          RENOVATE_ALLOWED_POST_UPGRADE_COMMANDS: '["^bash util/sync_immich_ml_digest\\.sh$"]'
           RENOVATE_DRY_RUN: ${{ inputs.dryRun }}
           # ghcr.io credentials for private packages (a retired private image used to need
           # them; kept while any private ghcr dependency remains). Same values as the
