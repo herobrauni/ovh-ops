@@ -39,7 +39,7 @@ spec:
               - tunnel
               - run
             probes:
-              liveness: &probes
+              readiness: &probes
                 enabled: true
                 custom: true
                 spec:
@@ -50,7 +50,25 @@ spec:
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 3
-              readiness: *probes
+              # Liveness must not ride the tunnel's edge connection: /ready answers
+              # 503 whenever the ready-connection count hits zero, which is what a
+              # Cloudflare-side reconnect looks like from inside - and a restart
+              # cannot fix an edge-side problem, it only drops live connections
+              # (both replicas see the same edge event, so they flap together).
+              # /healthcheck stays 200 while the process serves its metrics, so it
+              # recycles a wedged tunnel and nothing else. Deprecated upstream but
+              # still served in 2026.12.0; a future removal fails the probe loudly.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
