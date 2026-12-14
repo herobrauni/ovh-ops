@@ -7,6 +7,7 @@ resources:
   - ./envoy-tls-grafanadashboard.yaml
   - ./grafanadashboard.yaml
   - ./infinidysk-grafanadashboard.yaml
+  - ./llm-provider-speed-grafanadashboard.yaml
   - ./prowlarr-grafanadashboard.yaml
   - ./proxmox-grafanadashboard.yaml
   - ./helmrelease.yaml
@@ -18,6 +19,9 @@ configMapGenerator:
   - name: infinidysk-dashboard
     files:
       - infinidysk.json=./resources/infinidysk.json
+  - name: llm-provider-speed-dashboard
+    files:
+      - llm-provider-speed.json=./resources/llm-provider-speed.json
   - name: prowlarr-dashboard
     files:
       - prowlarr.json=./resources/prowlarr.json
