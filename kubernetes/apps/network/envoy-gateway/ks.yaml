@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/envoy-gateway/common
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -27,10 +23,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/envoy-gateway/riki-boo
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -46,10 +38,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/envoy-gateway/480p-com
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -65,9 +53,5 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/envoy-gateway/brauni-dev
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false

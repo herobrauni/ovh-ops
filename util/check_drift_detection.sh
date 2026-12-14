@@ -23,7 +23,19 @@ else
 fi
 
 echo ""
+echo "Checking per-app Kustomization sourceRef blocks..."
+echo ""
 
+leftover=$(grep -rl "sourceRef:" kubernetes/apps --include=ks.yaml | sort || true)
+if [ -n "$leftover" ]; then
+    echo "❌ The following ks.yaml files still declare sourceRef explicitly:"
+    echo "$leftover"
+    echo "   GitRepository/flux-system/flux-system is injected by the cluster-apps patch — remove the blocks"
+    exit 1
+fi
+echo "✅ All child Kustomizations inherit their sourceRef from the cluster-apps patch"
+
+echo ""
 files=$(find kubernetes/apps -name "helmrelease.yaml" | sort)
 total=0
 inherited=0

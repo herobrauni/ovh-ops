@@ -29,8 +29,4 @@ spec:
       KOPIUR_CAPACITY: 1Gi
       KOPIUR_VERIFY_DEEP_CAPACITY: 1Gi
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

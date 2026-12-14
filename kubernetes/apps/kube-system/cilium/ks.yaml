@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kube-system/cilium/app
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kube-system
   wait: false
 ---
@@ -28,10 +24,6 @@ spec:
   interval: 1h
   path: "./kubernetes/apps/kube-system/cilium/config"
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kube-system
   timeout: 5m
   wait: false

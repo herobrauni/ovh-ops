@@ -23,10 +23,6 @@ spec:
       namespace: rook-ceph
   path: ./kubernetes/apps/selfhosted/idlers/app
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false
   interval: 1h
   postBuild:

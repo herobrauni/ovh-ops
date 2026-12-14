@@ -23,6 +23,10 @@ spec:
         metadata:
           name: _
         spec:
+          sourceRef:
+            kind: GitRepository
+            name: flux-system
+            namespace: flux-system
           deletionPolicy: WaitForTermination
           patches:
             - patch: |-

@@ -30,8 +30,4 @@ spec:
       KOPIUR_CAPACITY: 25Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

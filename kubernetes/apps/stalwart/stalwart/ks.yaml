@@ -41,8 +41,4 @@ spec:
       DRAGONFLY_REPLICAS: "1"
       DRAGONFLY_SNAPSHOT_CAPACITY: 256Mi
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

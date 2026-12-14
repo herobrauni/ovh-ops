@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/observability/grafana/app
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: observability
   wait: true
 ---
@@ -38,8 +34,4 @@ spec:
       APP: grafana
       DOMAIN: riki.boo
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

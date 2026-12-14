@@ -11,10 +11,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kopiur-system/kopiur/app
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kopiur-system
   # Gate on a healthy operator (CRDs + webhook, failurePolicy: Fail) before
   # kopiur-repository applies kopiur CRs — same shape as the volsync operator KS.
@@ -37,10 +33,6 @@ spec:
   path: ./kubernetes/apps/kopiur-system/kopiur/repository
   prune: true
   retryInterval: 1m
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kopiur-system
   # SFTP connection details are substituted from Infisical (never committed):
   # the ExternalSecret creating kopiur-sftp-config lives in the kopiur/app

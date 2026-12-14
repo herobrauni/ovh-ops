@@ -14,10 +14,6 @@ spec:
   retryInterval: 1m
   path: ./kubernetes/apps/vms/smoke-test/vm
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: vms
   wait: true
   timeout: 10m
