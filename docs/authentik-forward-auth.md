@@ -7,9 +7,7 @@ Runbook for replacing TinyAuth with Authentik's **embedded outpost** as the Envo
 `umlautadaptarrex`) and the
 platform/observability set (`echo` on all three domains, `flux-operator`, `konflate`,
 `grafana`, `prometheus`, `alertmanager`, `victoria-logs`, `kopia`) plus `vaultwarden`, where only
-`/admin` is protected (step 2). TinyAuth is still deployed but no longer fronts anything: every
-remaining `securitypolicy.yaml` that mentions `tinyauth-*` belongs to an app that is commented out of
-its namespace `kustomization.yaml`.
+`/admin` is protected (step 2). The migration is complete; TinyAuth is retired.
 
 Two halves, and both live in Git:
 
@@ -334,8 +332,6 @@ give the protected prefix a **separate** HTTPRoute (here `vaultwarden-admin`, `P
 that the `SecurityPolicy` targets. The `/outpost.goauthentik.io` callback is handled transparently
 by the shared outpost routes and needs no per-app route; Gatus treatment still applies to the protected route (step 4);
 the proxy provider needs **no** `skip_path_regex`, because the public paths never reach ext-auth.
-TinyAuth's Kustomization, ReferenceGrant and secret stay deployed for the apps that have not
-migrated; mix-and-match per route is fine.
 
 **Ordering**: the blueprint's provider must exist **before** the app's `SecurityPolicy` flips. When
 one Kustomization ships both halves — as `vaultwarden` did — the outpost answers `404`, _not_ a
@@ -504,11 +500,10 @@ delete a session someone is actually using.
 
 ## Rollback
 
-One squash commit per app ⇒ `git revert <merge-commit>`. TinyAuth stays deployed and its
-ReferenceGrant already covers `media`, so a revert restores the previous behaviour immediately
-(`vaultwarden`'s `SecurityPolicy` points back at `tinyauth-brauni-dev`). The Authentik-side objects
-are harmless if left behind — but the blueprint's outpost entry **replaces** the outpost's provider
-list, so a provider deleted from the file is detached from the outpost on the next apply.
+TinyAuth is no longer deployed. Do not revert a historical migration in isolation: the old
+backend and its ReferenceGrant would be missing. For a new app, roll back its route and
+provider together. Keep the other providers in the blueprint: the outpost entry **replaces**
+the entire list on the next apply.
 
 ## Gotchas
 
