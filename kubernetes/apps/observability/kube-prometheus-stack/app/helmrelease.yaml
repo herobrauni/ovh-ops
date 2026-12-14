@@ -46,6 +46,11 @@ spec:
     prometheus:
       prometheusSpec:
         externalUrl: https://prometheus.riki.boo
+        # Accepts remote-write push from the LLM telemetry collector on ovh-hermes1
+        # (podman, config in /var/mnt/data/otelcol-config). Ingestion is over the
+        # dedicated prometheus-write.riki.boo route with Envoy basicAuth — the
+        # public /api/v1/write path on this hostname stays behind authentik.
+        enableRemoteWriteReceiver: true
         serviceDiscoveryRole: EndpointSlice
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
