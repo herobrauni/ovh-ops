@@ -65,6 +65,18 @@ check_allowlist() {
     done < <(mise exec -- yq eval -r -N "$expression | filename" "${yaml_files[@]}")
 }
 
+# The shared values are embedded YAML, not fields visible to the manifest checks.
+if ! mise exec -- yq -e '
+    .data."values.yaml" | from_yaml | .defaultPodOptions | (
+        .automountServiceAccountToken == false and .enableServiceLinks == false and
+        .securityContext.runAsNonRoot == true and .securityContext.seccompProfile.type == "RuntimeDefault" and
+        .securityContext.fsGroupChangePolicy == "OnRootMismatch" and
+        .securityContext.runAsUser == 1000 and .securityContext.runAsGroup == 1000 and .securityContext.fsGroup == 1000
+    )
+' kubernetes/components/app-template/pod-defaults.yaml >/dev/null; then
+    report_failure "invalid app-template pod defaults"
+fi
+
 while IFS=$'\t' read -r file digest; do
     [[ -n "$file" ]] || continue
     if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
