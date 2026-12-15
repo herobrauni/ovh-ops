@@ -9,7 +9,7 @@ happening, or when changing Renovate config/workflow.
 - `system-upgrade/tuppr/upgrades/kubernetesupgrade.yaml` still uses `datasource=docker depName=ghcr.io/siderolabs/kubelet` and that path works again (v1.37.2 → v1.37.3 landed in #1927). If kubelet updates ever stall in "Pending Status Checks", it is the Sidero OCI manifests carrying no timestamp labels that trip `minimumReleaseAge` (default `minimumReleaseAgeBehaviour: timestamp-required`) together with `RENOVATE_INTERNAL_CHECKS_FILTER: strict` in the Renovate workflow — then either switch that annotation to `github-releases` on `siderolabs/talos` or relax the cooldown.
 - Do not reference datasources that no preset defines; a lookup failure shows up as "Package lookup failures" on the dashboard, not as a failed job.
 - Cooldown policy (`.renovaterc.json5`): 3 days for Talos/Kubernetes versions, 7 days for tools (mise, GitHub Actions), none for in-cluster app images.
-- Shared components: Renovate's flux manager tracks all 7 generated app-template OCIRepository documents (`kubernetes/components/app-template/ocirepository.yaml`) — see `docs/agents/components.md`.
+- Shared components: Renovate's flux manager tracks the single shared `app-template` `OCIRepository` (`kubernetes/components/app-template/ocirepository.yaml`, currently `5.4.0`), included at the namespace layer by the 6 app-template consumer namespaces (`media`, `network`, `observability`, `selfhosted`, `stalwart`, `volsync-system`) — see `docs/agents/components.md`.
 
 ## GHCR credentials (dead weight)
 
