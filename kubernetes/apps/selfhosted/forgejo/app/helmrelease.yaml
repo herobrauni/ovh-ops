@@ -9,6 +9,38 @@ spec:
     kind: OCIRepository
     name: forgejo
   interval: 30m
+  # The chart has no extraInitContainers hook. Bootstrap CNPG before migrations
+  # on every pod start, without an immutable Job or a second Service backend.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: forgejo
+            patch: |-
+              - op: add
+                path: /spec/template/spec/initContainers/0
+                value:
+                  name: postgres-init
+                  image: ghcr.io/home-operations/postgres-init:18.7@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+                  envFrom:
+                    - secretRef:
+                        name: forgejo-initdb-secret
+                  securityContext:
+                    runAsNonRoot: true
+                    runAsUser: 1000
+                    runAsGroup: 1000
+                    allowPrivilegeEscalation: false
+                    readOnlyRootFilesystem: true
+                    capabilities:
+                      drop:
+                        - ALL
+                  resources:
+                    requests:
+                      cpu: 10m
+                      memory: 32Mi
+                    limits:
+                      memory: 128Mi
   values:
     fullnameOverride: *app
     image:
@@ -54,8 +86,6 @@ spec:
     service:
       http:
         port: 3000
-      ssh:
-        port: 22
     httpRoute:
       enabled: true
       annotations:
@@ -112,20 +142,21 @@ spec:
           autoDiscoverUrl: https://sso.brauni.dev/application/o/forgejo/.well-known/openid-configuration
           groupClaimName: groups
           adminGroup: Platform
-          scopes: openid profile email offline_access
       # Database connection details come from components/cnpg; the chart writes
       # its additionalConfigFromEnvs into app.ini during init-app-ini.
       additionalConfigFromEnvs:
-        - name: FORGEJO__DATABASE__HOST
+        - name: PGHOST
           valueFrom:
             secretKeyRef:
               name: forgejo-pguser-secret
               key: host
-        - name: FORGEJO__DATABASE__PORT
+        - name: PGPORT
           valueFrom:
             secretKeyRef:
               name: forgejo-pguser-secret
               key: port
+        - name: FORGEJO__DATABASE__HOST
+          value: "$(PGHOST):$(PGPORT)"
         - name: FORGEJO__DATABASE__NAME
           valueFrom:
             secretKeyRef:
@@ -163,6 +194,9 @@ spec:
           PATH: /data/git/lfs
         mailer:
           ENABLED: false
+        oauth2_client:
+          ENABLE_AUTO_REGISTRATION: true
+          OPENID_CONNECT_SCOPES: profile email offline_access
         openid:
           ENABLE_OPENID_SIGNIN: false
           ENABLE_OPENID_SIGNUP: false
@@ -182,14 +216,13 @@ spec:
           APP_DATA_PATH: /data/gitea
           DOMAIN: forgejo.brauni.dev
           ROOT_URL: https://forgejo.brauni.dev
-          SSH_DOMAIN: forgejo.brauni.dev
-          SSH_PORT: 22
-          SSH_SERVER_HOST_KEYS: ssh/ssh_host_ed25519_key
+          DISABLE_SSH: true
+          START_SSH_SERVER: false
           LFS_START_SERVER: true
         service:
           ALLOW_ONLY_EXTERNAL_REGISTRATION: true
           DEFAULT_ENABLE_TIMETRACKING: false
-          DISABLE_REGISTRATION: true
+          DISABLE_REGISTRATION: false
           ENABLE_INTERNAL_SIGNIN: true
           ENABLE_PASSWORD_SIGNIN_FORM: true
           SHOW_REGISTRATION_BUTTON: false
@@ -202,7 +235,5 @@ spec:
           PROVIDER: redis
           PROVIDER_CONFIG: redis://forgejo-dragonfly.selfhosted.svc.cluster.local:6379/2
           SESSION_LIFE_TIME: "1209600"
-        webhook:
-          ALLOWED_HOST_LIST: "*"
     test:
       enabled: false

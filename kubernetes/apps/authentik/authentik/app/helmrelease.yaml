@@ -137,6 +137,16 @@ spec:
     worker:
       serviceAccountName: authentik
       automountServiceAccountToken: false
+      # Don't block the worker or unrelated blueprints if Forgejo isn't provisioned.
+      volumes:
+        - name: forgejo-oidc
+          secret:
+            secretName: forgejo-oidc
+            optional: true
+      volumeMounts:
+        - name: forgejo-oidc
+          mountPath: /run/forgejo-oidc
+          readOnly: true
       # Serialize task execution: the chart default is 2 Dramatiq threads per
       # worker process, so two tasks run at once. A blueprint apply re-saves every
       # proxy provider, which enqueues one `outpost_send_update` per outpost —
