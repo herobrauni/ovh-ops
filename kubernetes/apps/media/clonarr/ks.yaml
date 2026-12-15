@@ -13,6 +13,7 @@ spec:
     - ../../../../components/dnsendpoint
     - ../../../../components/authentik
     - ../../../../components/kopiur
+    - ../../../../components/httproute
   dependsOn:
     - name: kopiur-repository
       namespace: kopiur-system
@@ -26,8 +27,13 @@ spec:
     substitute:
       APP: *app
       DOMAIN: 480p.com
+      DOMAIN_SLUG: 480p-com
+      GATUS_PATH: /api/health
+      HOMEPAGE_ICON: mdi-sync
+      HOMEPAGE_NAME: Clonarr
       KOPIUR_CAPACITY: 1Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
+      PORT: "6060"
   prune: true
   sourceRef:
     kind: GitRepository

@@ -1,4 +1,3 @@
----
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -6,20 +5,20 @@ metadata:
   name: ${APP}-${DOMAIN_SLUG}
   annotations:
     gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Media
+    gethomepage.dev/group: ${HOMEPAGE_GROUP:=Media}
     gethomepage.dev/name: ${HOMEPAGE_NAME}
     gethomepage.dev/pod-selector: app.kubernetes.io/name=${APP}
     gethomepage.dev/icon: ${HOMEPAGE_ICON}
     gatus.home-operations.com/endpoint: |-
-      url: https://${APP}.${DOMAIN}/ping
+      url: https://${APP}.${DOMAIN}${GATUS_PATH}
 spec:
   hostnames:
     - ${APP}.${DOMAIN}
   parentRefs:
-    - name: envoy-480p-com-public
+    - name: envoy-${DOMAIN_SLUG}-public
       namespace: network
       sectionName: https
   rules:
     - backendRefs:
         - name: ${APP}
-          port: 80
+          port: ${PORT}
