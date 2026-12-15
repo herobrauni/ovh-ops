@@ -30,14 +30,14 @@
           "value": "$__all"
         },
         "datasource": "${DS_PROMETHEUS}",
-        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, gen_ai_provider_name)",
+        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, gen_ai_provider_name)",
         "hide": 0,
         "includeAll": true,
         "label": "Provider",
         "multi": true,
         "name": "provider",
         "options": [],
-        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, gen_ai_provider_name)",
+        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, gen_ai_provider_name)",
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
@@ -52,14 +52,14 @@
           "value": "$__all"
         },
         "datasource": "${DS_PROMETHEUS}",
-        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, gen_ai_request_model)",
+        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, gen_ai_request_model)",
         "hide": 0,
         "includeAll": true,
         "label": "Model",
         "multi": true,
         "name": "model",
         "options": [],
-        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, gen_ai_request_model)",
+        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, gen_ai_request_model)",
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
@@ -74,14 +74,14 @@
           "value": "$__all"
         },
         "datasource": "${DS_PROMETHEUS}",
-        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, device)",
+        "definition": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, device)",
         "hide": 0,
         "includeAll": true,
         "label": "Device",
         "multi": true,
         "name": "device",
         "options": [],
-        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent\"}, device)",
+        "query": "label_values({__name__=~\"gen_ai_client_operation_duration_seconds_count|pi_llm_tok_s_count\",device!=\"pi-verify\",job=~\"pi|hermes-agent(/.*)?\"}, device)",
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
@@ -136,7 +136,7 @@
         {
           "datasource": "${DS_PROMETHEUS}",
           "refId": "A",
-          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_token_usage_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\",gen_ai_token_type=\"output\"}[30m])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_token_usage_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\",gen_ai_token_type=\"output\"}[30m])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
           "legendFormat": "{{gen_ai_provider_name}} \u00b7 {{gen_ai_request_model}} \u00b7 {{device}}",
           "instant": false,
           "range": true
@@ -231,7 +231,7 @@
         {
           "datasource": "${DS_PROMETHEUS}",
           "refId": "A",
-          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (last_over_time(gen_ai_client_token_usage_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\",gen_ai_token_type=\"output\"}[$__range])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (last_over_time(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[$__range])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (last_over_time(gen_ai_client_token_usage_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\",gen_ai_token_type=\"output\"}[$__range])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (last_over_time(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[$__range])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
           "legendFormat": "{{gen_ai_provider_name}} \u00b7 {{gen_ai_request_model}} \u00b7 {{device}}",
           "instant": true,
           "range": false
@@ -326,7 +326,7 @@
         {
           "datasource": "${DS_PROMETHEUS}",
           "refId": "A",
-          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_count{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=\"hermes-agent\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_sum{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) / (sum by (gen_ai_provider_name, gen_ai_request_model, device) (rate(gen_ai_client_operation_duration_seconds_count{device!=\"\",device!=\"pi-verify\",device=~\"$device\",job=~\"hermes-agent(/.*)?\",gen_ai_provider_name=~\"$provider\",gen_ai_request_model=~\"$model\",gen_ai_operation_name=\"chat\",error_type=\"\"}[30m])) > 0), \"gen_ai_provider_name\", \"DeepSeek API\", \"gen_ai_provider_name\", \"deepseek\"), \"gen_ai_provider_name\", \"OpenCode Go\", \"gen_ai_provider_name\", \"opencode-go\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-flash\"), \"gen_ai_request_model\", \"Flash\", \"gen_ai_request_model\", \"deepseek-v4.1-flash\")",
           "legendFormat": "{{gen_ai_provider_name}} \u00b7 {{gen_ai_request_model}} \u00b7 {{device}}",
           "instant": false,
           "range": true
