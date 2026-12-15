@@ -17,7 +17,7 @@
 #
 # Usage:
 #   sync_immich_ml_digest.sh            # rewrite the ML pin in place
-#   sync_immich_ml_digest.sh --check    # exit 1 if out of sync, never write
+#   sync_immich_ml_digest.sh --check    # exit 1 if out of sync or unverifiable, never write
 #   sync_immich_ml_digest.sh --tag v3.5.0 --file /tmp/hr.yaml
 #
 # Only bash + curl are required (both present in the Renovate container).
@@ -46,7 +46,7 @@ while (($# > 0)); do
             shift
             ;;
         -h | --help)
-            sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
@@ -110,6 +110,10 @@ registry_digest() {
 
 if ! command -v curl >/dev/null 2>&1; then
     echo "warning: curl is not available; leaving the immich-machine-learning pin as is" >&2
+    if [[ $mode == check ]]; then
+        echo "error: --check needs curl to resolve the ${ml_image} digest" >&2
+        exit 1
+    fi
     exit 0
 fi
 
@@ -128,6 +132,12 @@ else
     # A registry hiccup must not block the immich-server update itself; leave
     # the ML pin untouched and let the next Renovate run try again.
     echo "warning: could not resolve ${ml_image}:${server_tag}; leaving the pin as is" >&2
+    # In --check mode a failed lookup is not a pass: the caller asked whether
+    # the pins agree and we could not answer.
+    if [[ $mode == check ]]; then
+        echo "error: --check could not verify the ${ml_image} pin (registry lookup failed)" >&2
+        exit 1
+    fi
     exit 0
 fi
 
