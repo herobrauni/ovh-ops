@@ -138,13 +138,13 @@ spec:
               runAsNonRoot: true
               runAsUser: 1000
               runAsGroup: 1000
-              capabilities: { drop: ["ALL"] }
+              capabilities: { drop: ["ALL"], add: ["NET_RAW"] }
             resources:
               requests:
                 cpu: 10m
-                memory: 64Mi
+                memory: 128Mi
               limits:
-                memory: 512Mi
+                memory: 1Gi
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
