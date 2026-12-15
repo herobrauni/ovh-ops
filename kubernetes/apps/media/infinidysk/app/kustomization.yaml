@@ -2,9 +2,12 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  # The public UI and SABnzbd API share this route. InfiniDysk handles OIDC
+  # itself, so no Authentik forward-auth policy or outpost route is needed.
+  - ../../../../components/httproute
 resources:
   - ./ciliumnetworkpolicy.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
-  - ./httproute.yaml
   - ./servicemonitor.yaml
