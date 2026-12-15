@@ -23,6 +23,22 @@ else
 fi
 
 echo ""
+echo "Checking child Kustomization sourceRef defaults..."
+echo ""
+
+if mise exec -- yq -e '
+    .spec.patches
+    | map(select(.target.kind == "Kustomization"))
+    | map(.patch | from_yaml | .spec.sourceRef)
+    | any_c(.kind == "GitRepository" and .name == "flux-system" and .namespace == "flux-system")
+' "$ks_file" >/dev/null 2>&1; then
+    echo "✅ Child Kustomizations inherit sourceRef GitRepository/flux-system/flux-system from the $ks_file patch"
+else
+    echo "❌ $ks_file cluster-apps patch does not inject sourceRef GitRepository/flux-system/flux-system"
+    exit 1
+fi
+
+echo ""
 echo "Checking per-app Kustomization sourceRef blocks..."
 echo ""
 
