@@ -1,0 +1,285 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app bazarr4k
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 1h
+  valuesFrom:
+    - kind: ConfigMap
+      name: app-template-pod-defaults
+  values:
+    controllers:
+      bazarr4k:
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+          secret.reloader.stakater.com/reload: bazarr4k-secret
+        initContainers:
+          # Copy the seeded config.yaml into the PVC once. Auth is handled by
+          # Authentik at the gateway (SecurityPolicy on the HTTPRoute, same
+          # as the *arrs), so Bazarr runs with auth disabled — the apikey
+          # stays for API/integration use. If the file already exists (any
+          # restart after first boot) the app's own settings are kept.
+          config-init:
+            image:
+              repository: ghcr.io/home-operations/busybox
+              tag: 1.38.0@sha256:ff88728f0d5fe50a9984f6cc04d7d1185590b628f29ef4e6a3ec8cae7169e0c8
+            command:
+              - /bin/sh
+              - -c
+              - |
+                target=/config/config/config.yaml
+                # Seed on first boot, and repair ownership on every boot: a
+                # seed written by root (or by an older init) is not writable by
+                # the app uid, and Bazarr rewrites this file at startup —
+                # a non-writable config.yaml crash-loops it with
+                # PermissionError.
+                if [ ! -s "$target" ]; then
+                  mkdir -p /config/config
+                  cp /config-seed/config.yaml "$target"
+                  echo "seeded $target"
+                else
+                  echo "$target already exists; keeping it"
+                fi
+                chown -R 1000:1000 /config/config
+                chmod 0755 /config/config
+                chmod 0644 "$target"
+                echo "ownership: $(ls -ln "$target")"
+            securityContext:
+              # Root only to create/chown the seed on the PVC; the app itself
+              # still runs unprivileged as 1000:1000. Root is required rather
+              # than merely convenient: a root-owned file from an earlier boot
+              # cannot be removed or re-owned by uid 1000, so the repair below
+              # is the only thing that heals it.
+              runAsUser: 0
+              runAsGroup: 0
+              runAsNonRoot: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - CHOWN
+                  - FOWNER
+                  - DAC_OVERRIDE
+        containers:
+          app:
+            image:
+              # Upstream home-operations/bazarr4k was retired (registry answers
+              # NAME_UNKNOWN, the pinned digest 404s); only cached containerd
+              # layers kept the pod running. Both Bazarr instances run the same
+              # upstream image — the 4K split lives in the seeded config below
+              # (sonarr4k/radarr4k endpoints), not in the image.
+              repository: ghcr.io/home-operations/bazarr
+              tag: 1.6.2@sha256:6c40dfa683f767d28d1dc502837ed0a5a57682a84231f03e704e2b3f61b25a46
+            envFrom:
+              - secretRef:
+                  name: bazarr4k-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 6767
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  failureThreshold: 30
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+          # The download backend (InfiniDysk) mounted at the same path
+          # sonarr4k/radarr4k report for their libraries, so subtitle sidecars
+          # land beside the video files. Writable on purpose: Bazarr writes
+          # the .srt files it downloads beside the items, and extracts
+          # embedded subs straight from the video files. Only item subpaths
+          # are ever addressed, never the tree roots.
+          rclone-infinidysk:
+            image:
+              repository: docker.io/rclone/rclone
+              tag: 1.76@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+            command:
+              - /bin/sh
+              - -c
+              - |
+                umount -l /host-mount/rclone-bazarr4k-infinidysk 2>/dev/null || true
+                mkdir -p /host-mount/rclone-bazarr4k-infinidysk
+                export RCLONE_CONFIG_INFINIDYSK_PASS="$(rclone obscure "$RCLONE_CONFIG_INFINIDYSK_PASS_RAW")"
+                unset RCLONE_CONFIG_INFINIDYSK_PASS_RAW
+                exec rclone mount infinidysk:/ /host-mount/rclone-bazarr4k-infinidysk \
+                  --links \
+                  --poll-interval=0 \
+                  --dir-cache-time=20s \
+                  --allow-non-empty \
+                  --vfs-cache-mode=full \
+                  --vfs-cache-max-age=24h \
+                  --vfs-cache-max-size=5G \
+                  --vfs-cache-poll-interval=30s \
+                  --buffer-size=0M \
+                  --vfs-read-ahead=512M \
+                  --vfs-fast-fingerprint \
+                  --vfs-handle-caching=0 \
+                  --use-cookies \
+                  --no-modtime \
+                  --no-checksum \
+                  --allow-other \
+                  --uid=1000 \
+                  --gid=1000 \
+                  --cache-dir=/cache
+            env:
+              RCLONE_CONFIG_INFINIDYSK_TYPE: webdav
+              # InfiniDysk serves UI, SABnzbd API, and WebDAV on :3000.
+              RCLONE_CONFIG_INFINIDYSK_URL: http://infinidysk.media.svc.cluster.local:3000/
+              RCLONE_CONFIG_INFINIDYSK_VENDOR: other
+              RCLONE_CONFIG_INFINIDYSK_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: infinidysk-secret
+                    key: INFINIDYSK__WEBDAV__USER
+              # Raw value; rclone's obfuscation is not deterministic, so the
+              # sidecar obscures it at start instead of storing a second copy.
+              RCLONE_CONFIG_INFINIDYSK_PASS_RAW:
+                valueFrom:
+                  secretKeyRef:
+                    name: infinidysk-secret
+                    key: INFINIDYSK__WEBDAV__PASSWORD
+              RCLONE_CONFIG_INFINIDYSK_PACER_MIN_SLEEP: "0"
+            probes:
+              liveness: &rclone-infinidysk-probes
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /bin/sh
+                      - -c
+                      - mountpoint -q /host-mount/rclone-bazarr4k-infinidysk && ls /host-mount/rclone-bazarr4k-infinidysk >/dev/null
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 6
+              readiness: *rclone-infinidysk-probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /bin/sh
+                      - -c
+                      - mountpoint -q /host-mount/rclone-bazarr4k-infinidysk && ls /host-mount/rclone-bazarr4k-infinidysk >/dev/null
+                  failureThreshold: 30
+                  periodSeconds: 5
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              runAsNonRoot: false
+              privileged: true
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      app:
+        controller: bazarr4k
+        ports:
+          http:
+            port: *port
+    persistence:
+      config:
+        existingClaim: "{{ .Release.Name }}"
+        globalMounts:
+          - path: /config
+      # Seed /config/config/config.yaml from the Infisical-backed Secret so
+      # first boot starts with auth disabled (Authentik guards the route) and
+      # the API key already set. Copied into the PVC by the init container —
+      # only when the file does not exist yet, so the app's own settings
+      # (written to this same file at runtime) always win afterwards.
+      config-seed:
+        type: secret
+        name: bazarr4k-config-secret
+        advancedMounts:
+          bazarr4k:
+            config-init:
+              - path: /config-seed
+                readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      # See bazarr: the `.srt` files land beside the farm symlink (the path
+      # Radarr reports), which only exists with the `symlinks` claim mounted.
+      symlinks:
+        existingClaim: symlinks
+        globalMounts:
+          - path: /aio/symlinks
+      fuse:
+        type: hostPath
+        hostPath: /dev/fuse
+        hostPathType: CharDevice
+        advancedMounts:
+          bazarr4k:
+            rclone-infinidysk:
+              - path: /dev/fuse
+      rclone-cache-infinidysk:
+        type: emptyDir
+        # Hard backstop for the rclone cap (5G).
+        sizeLimit: 6Gi
+        advancedMounts:
+          bazarr4k:
+            rclone-infinidysk:
+              - path: /cache
+      host-tmp:
+        type: hostPath
+        hostPath: /tmp
+        hostPathType: Directory
+        advancedMounts:
+          bazarr4k:
+            rclone-infinidysk:
+              - path: /host-mount
+                mountPropagation: Bidirectional
+      # Writable backend mount: Bazarr PUTs .srt sidecars beside the item
+      # folders — the same path pattern the *arrs use for posters/.nfo.
+      infinidysk:
+        type: hostPath
+        hostPath: /tmp/rclone-bazarr4k-infinidysk
+        hostPathType: DirectoryOrCreate
+        advancedMounts:
+          bazarr4k:
+            app:
+              - path: /aio/remote/infinidysk
+                mountPropagation: HostToContainer

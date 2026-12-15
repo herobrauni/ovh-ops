@@ -32,6 +32,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      CONFIG_REFRESH_INTERVAL: 12h
       DOMAIN: 480p.com
       DOMAIN_SLUG: 480p-com
       HOMEPAGE_ICON: bazarr4k.png
@@ -40,8 +41,4 @@ spec:
       RADARR_HOST: radarr4k
       SONARR_HOST: sonarr4k
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

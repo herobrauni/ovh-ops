@@ -7,7 +7,7 @@ metadata:
 spec:
   from:
     # SecurityPolicy.extAuth.http.backendRefs pointing at Service authentik-server.
-    # One entry per consumer namespace — widened as apps migrate off TinyAuth.
+    # One entry per consumer namespace.
     # Outpost HTTPRoutes live in ns authentik and reference the Service locally,
     # so HTTPRoute backendRefs do not require ReferenceGrants.
     - group: gateway.envoyproxy.io

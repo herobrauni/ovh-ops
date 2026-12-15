@@ -25,10 +25,6 @@ on:
           - debug
           - info
         required: true
-      version:
-        description: Renovate Version
-        default: latest
-        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
@@ -81,7 +77,8 @@ jobs:
           # postUpgradeTasks (the immich-machine-learning pin sync) need shell
           # binaries from the image rather than Renovate-managed toolchains.
           RENOVATE_BINARY_SOURCE: global
-          RENOVATE_ALLOWED_POST_UPGRADE_COMMANDS: '["^bash util/"]'
+          # Only the immich-machine-learning pin sync may run as a postUpgradeTask.
+          RENOVATE_ALLOWED_POST_UPGRADE_COMMANDS: '["^bash util/sync_immich_ml_digest\\.sh$"]'
           RENOVATE_DRY_RUN: ${{ inputs.dryRun }}
           # ghcr.io credentials for private packages (a retired private image used to need
           # them; kept while any private ghcr dependency remains). Same values as the
@@ -103,4 +100,8 @@ jobs:
           RENOVATE_PLATFORM_COMMIT: true
         with:
           token: ${{ steps.app-token.outputs.token }}
-          renovate-version: ${{ inputs.version || 'latest' }}
+          # Tag+digest-pinned runtime; Renovate's github-actions manager bumps
+          # it, and a packageRule keeps it out of automerge. A qualified
+          # renovate-image takes precedence over renovate-version, so no
+          # version override is passed.
+          renovate-image: "ghcr.io/renovatebot/renovate:45.35.2@sha256:180e4b004327273361388434e62b916fc8555e8041ff5ec1a997df9b2a9cccdb"

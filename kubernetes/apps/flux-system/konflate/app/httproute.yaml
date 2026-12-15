@@ -31,7 +31,7 @@ spec:
           port: 8080
 ---
 # Unauthenticated by design: konflate verifies the GitHub webhook HMAC itself
-# (KONFLATE_WEBHOOK_SECRET), so this path must NOT sit behind TinyAuth. The more
+# (KONFLATE_WEBHOOK_SECRET), so this path must NOT sit behind SSO. The more
 # specific path match takes precedence over the konflate route above.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

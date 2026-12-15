@@ -71,7 +71,7 @@ Order per app: `components/kopiur` + `dependsOn volsync` (fork era) or straight 
 3. The `healthChecks` entries for `volsync.backube/v1alpha1`/`ReplicationSource` in `kubernetes/apps/system-upgrade/tuppr/upgrades/{kubernetes,talos}upgrade.yaml` (dead once the CRD is gone).
 4. Last and optional: the 56 runtime-created orphan `ReplicationDestination`s (not in Git; media has 34, including `*-pg-backups-dst` and RDs for apps that no longer exist). Deleting the CRDs takes them with it — bound PVCs keep their immutable `dataSourceRef`, so nothing breaks.
 
-**Keep**: `kubernetes/apps/volsync-system/kopia/` (the KopiaUI repository browser at `kopia.riki.boo`), hence the `volsync-system` namespace itself, and the authentik/tinyauth `ReferenceGrant`s naming `volsync-system` (they point at the kopia UI's SecurityPolicy/HTTPRoute). The Infisical `/volsync-template/*` and `/kopia_known_hosts/*` values must stay (kopiur-repository consumes them).
+**Keep**: `kubernetes/apps/volsync-system/kopia/` (the KopiaUI repository browser at `kopia.riki.boo`), hence the `volsync-system` namespace itself, and the Authentik `ReferenceGrant` entry for `volsync-system` (used by the Kopia UI's SecurityPolicy). The Infisical `/volsync-template/*` and `/kopia_known_hosts/*` values must stay (kopiur-repository consumes them).
 
 ## CNPG backups
 

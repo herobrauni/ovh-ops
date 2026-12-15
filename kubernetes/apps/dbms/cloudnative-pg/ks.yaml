@@ -15,10 +15,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/dbms/cloudnative-pg/operator
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: true
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -41,10 +37,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/dbms/cloudnative-pg/cluster
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   # Gate on the database itself, not on everything the path applies. `wait:
   # true` also waited for the kopiur SnapshotPolicy CRs, whose Ready condition
   # tracks the *external* backup repository — when that backend stalls

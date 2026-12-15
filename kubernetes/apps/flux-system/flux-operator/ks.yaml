@@ -18,8 +18,4 @@ spec:
       APP: flux-operator
       DOMAIN: riki.boo
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: true

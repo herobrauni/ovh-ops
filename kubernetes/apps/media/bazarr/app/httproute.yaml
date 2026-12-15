@@ -3,13 +3,13 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: ${APP}-${DOMAIN_SLUG}
+  name: ${APP}-${DOMAIN_SLUG:=480p-com}
   annotations:
     gethomepage.dev/enabled: "true"
     gethomepage.dev/group: Media
-    gethomepage.dev/name: ${HOMEPAGE_NAME}
+    gethomepage.dev/name: ${HOMEPAGE_NAME:=Bazarr}
     gethomepage.dev/pod-selector: app.kubernetes.io/name=${APP}
-    gethomepage.dev/icon: ${HOMEPAGE_ICON}
+    gethomepage.dev/icon: ${HOMEPAGE_ICON:=bazarr.png}
     gatus.home-operations.com/endpoint: |-
       url: https://${APP}.${DOMAIN}/health
 spec:

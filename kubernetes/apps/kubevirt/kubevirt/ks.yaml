@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kubevirt/kubevirt/operator
   prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kubevirt
   wait: true
   timeout: 10m
@@ -35,10 +31,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kubevirt/kubevirt/instance
   prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kubevirt
   wait: true
   timeout: 15m

@@ -27,8 +27,8 @@ spec:
     secret:
       existingSecret: konflate-secret
     # Custom HTTPRoutes in ./httproute.yaml: the webhook path (/hooks) must stay
-    # reachable without TinyAuth (konflate verifies the GitHub HMAC itself),
-    # while the UI/API is behind the TinyAuth SecurityPolicy.
+    # reachable without SSO (konflate verifies the GitHub HMAC itself),
+    # while the UI/API is behind the Authentik SecurityPolicy.
     httpRoute:
       enabled: false
     persistence:

@@ -12,10 +12,6 @@ spec:
       - kind: Secret
         name: cloudflare-tunnel-riki-boo-id-secret
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -32,10 +28,6 @@ spec:
       - kind: Secret
         name: cloudflare-tunnel-480p-com-id-secret
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -52,9 +44,5 @@ spec:
       - kind: Secret
         name: cloudflare-tunnel-brauni-dev-id-secret
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false

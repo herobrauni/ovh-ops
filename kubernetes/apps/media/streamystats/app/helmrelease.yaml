@@ -11,18 +11,10 @@ spec:
   interval: 1h
   # The job-server runs the whole Drizzle migration set before it listens.
   timeout: "15m"
+  valuesFrom:
+    - kind: ConfigMap
+      name: app-template-pod-defaults
   values:
-    defaultPodOptions:
-      automountServiceAccountToken: false
-      enableServiceLinks: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile:
-          type: RuntimeDefault
     controllers:
       streamystats:
         annotations:
@@ -50,7 +42,7 @@ spec:
               repository: ghcr.io/fredrikburmester/streamystats-nextjs
               # 2.22.2 (2026-11-10). DB migrations are one-way: a downgrade needs
               # a restore from the postgres18 backup, not an image rollback.
-              tag: v2.22.3@sha256:251d4ad094946d9711922b38878aacad0721c1f0db43c042df172f98a4294732
+              tag: v2.23.0@sha256:2967d8908c39db2e3cf2442a414a556f57c53a7d588aead721daf2b20f2a8f3a
             env:
               NODE_ENV: production
               HOSTNAME: 0.0.0.0
@@ -116,7 +108,7 @@ spec:
           job-server:
             image:
               repository: ghcr.io/fredrikburmester/streamystats-job-server
-              tag: v2.22.3@sha256:9bce17604d1a853044871edf53f8edcecf4e4139c46589c9f43521df37508b13
+              tag: v2.23.0@sha256:b177d7ab7b2c5fba5232fed94011b3b02c9e18434243cff35f224d468ef579bc
             env:
               NODE_ENV: production
               PORT: &jobport 3005

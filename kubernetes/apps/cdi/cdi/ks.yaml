@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/cdi/cdi/operator
   prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: cdi
   wait: true
   timeout: 10m
@@ -39,10 +35,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/cdi/cdi/instance
   prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: true
   timeout: 15m
   healthCheckExprs:
@@ -63,9 +55,5 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/cdi/cdi/config
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: true
   timeout: 5m

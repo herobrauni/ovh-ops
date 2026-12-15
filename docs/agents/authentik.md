@@ -7,7 +7,7 @@ stanzas, manifest diffs, curl verification and rollback:
 
 ## Current state
 
-- Authentik 2026.8's **embedded outpost inside the `authentik-server` process** is the Envoy Gateway `extAuth` provider (there is no separate `ak-outpost-*` Service/Deployment). TinyAuth is still deployed but fronts nothing.
+- Authentik 2026.8's **embedded outpost inside the `authentik-server` process** is the Envoy Gateway `extAuth` provider (there is no separate `ak-outpost-*` Service/Deployment).
 - Forward auth is wired as `SecurityPolicy.extAuth.http.backendRefs` → Service `authentik-server` (ns `authentik`, port **80** → container 9000), path `/outpost.goauthentik.io/auth/envoy`, with `headersToBackend: [Location, Set-Cookie, X-authentik-*]`.
 - The 2026.8 outpost is OIDC-based: `/auth/envoy` 302s to `https://sso.brauni.dev/application/o/authorize/?client_id=<provider>&redirect_uri=<app>/outpost.goauthentik.io/callback?...`, so every protected hostname needs an `/outpost.goauthentik.io` route that is **not** ext-authed — centralised in `kubernetes/apps/authentik/authentik/app/outpost-routes.yaml` (one HTTPRoute per public Gateway, hostnames listed explicitly). **A hostname missing there shows up as a `404` login, not a redirect loop.**
 - Cross-namespace: a `ReferenceGrant` in ns `authentik` (`app/referencegrant.yaml`) needs one `from` entry per consumer namespace for kind `SecurityPolicy` (the outpost routes live in ns `authentik` and reference the Service locally).
