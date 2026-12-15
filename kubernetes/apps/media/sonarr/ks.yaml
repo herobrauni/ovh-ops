@@ -32,8 +32,12 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      APP_TITLE: Sonarr
       CNPG_NAME: postgres18
       DOMAIN: 480p.com
+      DOMAIN_SLUG: 480p-com
+      HOMEPAGE_ICON: sonarr.png
+      HOMEPAGE_NAME: Sonarr
       KOPIUR_CAPACITY: 5Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
   prune: true
