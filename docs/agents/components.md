@@ -26,6 +26,9 @@ encapsulation):
 - The component's CiliumNetworkPolicy must also allow the operator on the admin port 9999 (`ns dbms` + `app.kubernetes.io/name: dragonfly-operator`; `resources.DragonflyAdminPort`) — a **second** ingress rule; the operator needs nothing on 6379, so the data-port `ingressDeny` keeps naming only the app's own labels.
 - Operator v1.7+ decides dataset-loaded/master by reading `INFO persistence` from the **pod IP on 9999**, and the `role: master` label it then sets is what the generated Service selects on: a pod without that label leaves the Service with **no endpoints**, so its ClusterIP silently drops (i/o timeout in the app, not connection refused) while the instance itself is Running and listening. Diagnose with `kubectl -n <ns> get endpoints <app>-dragonfly` (empty = this) and `kubectl -n dbms logs deploy/dragonfly-operator -c manager | grep "dataset load status"`. An instance that never got the label must be **deleted** (or the operator restarted) to re-trigger the pod lifecycle reconcile — annotating the `Dragonfly` CR only re-runs the instance controller, which does not set the label.
 
-## Common app-template default to remember
+## App-template pod defaults
+
+- For a standard non-root app, use `spec.valuesFrom: [{ kind: ConfigMap, name: app-template-pod-defaults }]`. The namespace component supplies the ConfigMap; Flux merges its `values.yaml` before inline `spec.values`. Keep only actual differences (e.g. all three numeric IDs for Firefly III) inline. The profile is opt-in: check init containers and sidecars before adopting it.
+- To test the merged values, render through `flate build all -p ./kubernetes/flux/cluster --supply .github/flate/supply.yaml`; passing only `spec.values` to Helm omits this profile.
 
 - app-template v5 defaults `defaultPodOptions.automountServiceAccountToken` to `false`; apps/sidecars that call the Kubernetes API (Gatus sidecar, Homepage discovery) must explicitly set it to `true` or mount a projected token.

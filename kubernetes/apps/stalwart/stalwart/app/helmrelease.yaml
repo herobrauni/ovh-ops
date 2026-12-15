@@ -9,6 +9,9 @@ spec:
     kind: OCIRepository
     name: app-template
   interval: 30m
+  valuesFrom:
+    - kind: ConfigMap
+      name: app-template-pod-defaults
   values:
     controllers:
       stalwart:
@@ -90,16 +93,10 @@ spec:
                 memory: 3Gi
 
     defaultPodOptions:
-      automountServiceAccountToken: false
-      enableServiceLinks: false
       securityContext:
-        runAsNonRoot: true
         runAsUser: 2000
         runAsGroup: 2000
         fsGroup: 2000
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile:
-          type: RuntimeDefault
 
     service:
       # DNATed 1:1 from the three Proxmox hosts (docs/agents/stalwart.md).
