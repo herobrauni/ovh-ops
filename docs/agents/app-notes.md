@@ -20,6 +20,12 @@ the descheduler, or when giving an s6-overlay image a security context.
 - Its entrypoint starts Chrome on an internal debugging port and forwards container port `9222` to it, and supplies `--no-sandbox` itself. So: pass extra flags as `args` only, never set `command`, and never re-add `--remote-debugging-port`/`--remote-debugging-address` — overriding the port fights the forwarding setup, and re-adding `--no-sandbox` is redundant. The sandbox genuinely cannot create its namespaces under this Talos profile, hence the Cilium policy isolating the container.
 - It runs unprivileged on the cluster-standard `1000:1000` with caps dropped (verified: Chrome answers `GET /json/version` on 9222 under that pod security context). Benign log noise to ignore: `Failed to adjust OOM score of renderer … Permission denied` and dbus connect errors.
 
+## `selfhosted/forgejo`
+
+- Uses the upstream Forgejo chart (`code.forgejo.org/forgejo-helm/forgejo`) rather than app-template, with the rootless image pinned by tag+digest. The chart has no `extraInitContainers` hook, so the shared `postgres-init` image runs as a one-shot `Job/forgejo-postgres-init`; Forgejo's `configure-gitea` init container retries until the database exists. The Job is immutable once completed — delete it (and let Flux recreate it) before changing its `postgres-init` image.
+- Database connection values come from `components/cnpg` via `gitea.additionalConfigFromEnvs` (`FORGEJO__DATABASE__*`), which the chart's `init-app-ini` writes into `app.ini`; cache/queue/session use the app's `components/dragonfly` instance.
+- Auth is native OIDC against Authentik (`forgejo-oidc.yaml` blueprint, client_id `forgejo`, callback `/user/oauth2/authentik/callback`), plus a local `forgejo-admin` break-glass account from `/forgejo/ADMIN_PASSWORD`. After the blueprint applies, copy the generated provider client secret into Infisical as `/forgejo/OIDC_CLIENT_SECRET`.
+
 ## Descheduler
 
 - The `LowNodeUtilization` balance plugin was disabled 2026-10-10 (commented out in `kube-system/descheduler/app/helmrelease.yaml`, do not blindly re-enable): on this 3-node cluster the nightly utilization dip put nodes under the 20% threshold and the plugin evicted single-replica stateful pods with nowhere better to place them — `postgres18-3` and `immich-4` (CNPG replicas) plus `patchmon-dragonfly-0` 10× each in one week, plus gatus/victoria-logs/prometheus/alertmanager — causing recurring 30–90s outages. `PodsWithLocalStorage` protection does NOT cover PVC-backed pods, only emptyDir, so every STS pod was fair game.
