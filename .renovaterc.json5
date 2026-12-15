@@ -183,6 +183,15 @@
       matchUpdateTypes: ["digest"],
       automerge: false,
     },
+    {
+      // The runner runs Renovate: a bad bump would silently stop every other
+      // dependency update, so it must not ride the Actions automerge rule
+      // (matchManagers: github-actions, ignoreTests: true).
+      description: "Never automerge the Renovate runtime image",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["/renovatebot\\/renovate/"],
+      automerge: false,
+    },
     // Scheduling rules
     {
       description: "High-cadence mise tools monthly",
