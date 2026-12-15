@@ -101,6 +101,50 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
+      daemon:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/scanopy/scanopy/daemon
+              tag: v0.20.5@sha256:319cd4e3340bfe64b803ec5f2a06a728e403f318d970121d28eabe5d78a35a4f
+            command:
+              - scanopy-daemon
+            args:
+              - --server-url=http://scanopy.selfhosted.svc.cluster.local:60072
+              - --daemon-api-key=$(SCANOPY_DAEMON_API_KEY)
+              - --name=scanopy-ovh
+              - --mode=daemon_poll
+              - --config-dir=/config
+              - --log-file=none
+              - --log-level=info
+            env:
+              SCANOPY_DAEMON_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: scanopy-daemon-secret
+                    key: SCANOPY_DAEMON_API_KEY
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 1000
+              runAsGroup: 1000
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -119,3 +163,9 @@ spec:
           scanopy:
             app:
               - path: /data
+      daemon-config:
+        type: emptyDir
+        advancedMounts:
+          daemon:
+            app:
+              - path: /config
