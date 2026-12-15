@@ -11,17 +11,17 @@ Written 2026-10-13 as an analysis of repetition across the repository with concr
 
 ## 1. Executive Summary & Impact Matrix
 
-| Area                                  | Current Duplication                                                 | Proposed Solution                                                              | Quantified Impact                                                         | Risk & Effort   |
-| :------------------------------------ | :------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------ | :-------------- |
-| **`app-template` OCIRepository**      | 62 identical `ocirepository.yaml` files                             | Reusable `components/app-template` included at namespace layer                 | **61 files deleted** (~1,000 LOC); Renovate updates 1 component file      | Low / Low       |
-| **HelmRelease `driftDetection`**      | Repeated across 97 `helmrelease.yaml` files                         | Inject via `patches` in `flux-system/cluster-apps`                             | **97 files simplified**; guaranteed cluster-wide coverage by design       | Low / Low       |
-| **Authentik Outpost HTTPRoutes**      | 19 identical `httproute-outpost.yaml` files                         | Shared multi-host HTTPRoutes in ns `authentik` (`outpost-routes.yaml`)         | **19 files deleted** (~600 LOC); explicit hostnames per domain Gateway    | Low / Medium    |
-| **DNSEndpoint Manifests**             | 61 `dnsendpoints.yaml` files                                        | Reusable `components/dnsendpoint` component (single-endpoint apps)             | **39 files deleted** (~660 LOC); 22 non-standard/multi-endpoint kept      | Low / Low       |
-| **Media Rclone Sidecar & Mounts**     | ~90 LOC duplicated across 13 media HelmReleases (12 live)           | **Superseded** by the mount architecture review (CSI-backed volumes); see §2.5 | Componentizing would only standardize 12 privileged hostPath sidecars     | Medium / High   |
-| **4K Media Workloads**                | `sonarr4k`, `radarr4k`, `bazarr4k` duplicate 1080p counterparts 1:1 | Kustomize overlays or Flux `postBuild` parameterization                        | **21 files eliminated**; guaranteed parity between 1080p and 4K instances | Medium / Medium |
-| **Shared Servarr Secrets**            | 10 independent ExternalSecrets querying `/servarr/API_KEY`          | Single `ExternalSecret/servarr-secret` in `media` namespace                    | **5 ExternalSecrets eliminated**; 5 kept due to ESO template requirements | Low / Low       |
-| **Authentik ExtAuth SecurityPolicy**  | 21 identical 35-line `extAuth` blocks                               | Reusable `components/authentik` extAuth component                              | **10 SecurityPolicies eliminated**; 11 non-standard/custom kept           | Low / Medium    |
-| **Legacy VolSync & TinyAuth Cleanup** | In-flight migrations leaving dead manifests & duplicate controllers | Decommission unused TinyAuth and complete VolSync -> Kopiur transition         | Drops 2 controllers, redundant RBAC, and dead configs                     | Low / Medium    |
+| Area                                 | Current Duplication                                                 | Proposed Solution                                                              | Quantified Impact                                                         | Risk & Effort   |
+| :----------------------------------- | :------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------ | :-------------- |
+| **`app-template` OCIRepository**     | 62 identical `ocirepository.yaml` files                             | Reusable `components/app-template` included at namespace layer                 | **61 files deleted** (~1,000 LOC); Renovate updates 1 component file      | Low / Low       |
+| **HelmRelease `driftDetection`**     | Repeated across 97 `helmrelease.yaml` files                         | Inject via `patches` in `flux-system/cluster-apps`                             | **97 files simplified**; guaranteed cluster-wide coverage by design       | Low / Low       |
+| **Authentik Outpost HTTPRoutes**     | 19 identical `httproute-outpost.yaml` files                         | Shared multi-host HTTPRoutes in ns `authentik` (`outpost-routes.yaml`)         | **19 files deleted** (~600 LOC); explicit hostnames per domain Gateway    | Low / Medium    |
+| **DNSEndpoint Manifests**            | 61 `dnsendpoints.yaml` files                                        | Reusable `components/dnsendpoint` component (single-endpoint apps)             | **39 files deleted** (~660 LOC); 22 non-standard/multi-endpoint kept      | Low / Low       |
+| **Media Rclone Sidecar & Mounts**    | ~90 LOC duplicated across 13 media HelmReleases (12 live)           | **Superseded** by the mount architecture review (CSI-backed volumes); see §2.5 | Componentizing would only standardize 12 privileged hostPath sidecars     | Medium / High   |
+| **4K Media Workloads**               | `sonarr4k`, `radarr4k`, `bazarr4k` duplicate 1080p counterparts 1:1 | Kustomize overlays or Flux `postBuild` parameterization                        | **21 files eliminated**; guaranteed parity between 1080p and 4K instances | Medium / Medium |
+| **Shared Servarr Secrets**           | 10 independent ExternalSecrets querying `/servarr/API_KEY`          | Single `ExternalSecret/servarr-secret` in `media` namespace                    | **5 ExternalSecrets eliminated**; 5 kept due to ESO template requirements | Low / Low       |
+| **Authentik ExtAuth SecurityPolicy** | 21 identical 35-line `extAuth` blocks                               | Reusable `components/authentik` extAuth component                              | **10 SecurityPolicies eliminated**; 11 non-standard/custom kept           | Low / Medium    |
+| **Legacy VolSync Cleanup**           | Dead VolSync manifests; TinyAuth retired (2026-12-14)               | Complete VolSync -> Kopiur transition and remove the VolSync operator          | Drops 1 controller, redundant RBAC, and dead configs                      | Low / Medium    |
 
 ---
 
@@ -394,9 +394,8 @@ Create `kubernetes/components/authentik/`:
 1. **Complete VolSync to Kopiur Migration**:
     - 8 applications still referenced `components/volsync` in their `ks.yaml` at the time of writing (example apps from the analysis: `profilarr`, `kometa`, and others); since completed — see `docs/agents/backups.md`.
     - Finishing this migration allows removing the VolSync operator HelmRelease, leftover admission policies, and CRDs.
-2. **Decommission Dead TinyAuth Deployments**:
-    - `kubernetes/apps/network/tinyauth/` continues running 3 separate deployments (`480p-com`, `brauni-dev`, `riki-boo`) despite Authentik embedded outpost having completely superseded TinyAuth.
-    - Deleting the TinyAuth directory cleans up unused routes, reference grants, and DNS endpoints.
+2. **Decommission Dead TinyAuth Deployments** — completed 2026-12-14:
+    - `kubernetes/apps/network/tinyauth/` (3 separate deployments: `480p-com`, `brauni-dev`, `riki-boo`) and its routes, reference grants, DNS endpoints, ExternalSecrets, inherited Gatus header, and Gatus secret were removed once Authentik's embedded outpost had superseded TinyAuth.
 
 ---
 
@@ -419,4 +418,5 @@ Create `kubernetes/components/authentik/`:
 
 - [ ] **On hold — superseded:** rclone mount architecture review (target: CSI-backed volumes, §2.5). Do not componentize the privileged sidecar before that decision.
 - [ ] Migrate remaining 8 apps from `components/volsync` to `components/kopiur`.
-- [ ] Decommission VolSync operator and remove unused TinyAuth manifests.
+- [x] Retire TinyAuth and remove its Gatus integration (2026-12-14).
+- [ ] Decommission VolSync operator.
