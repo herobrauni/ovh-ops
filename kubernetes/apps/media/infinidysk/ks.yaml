@@ -34,8 +34,4 @@ spec:
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
   timeout: 30m
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

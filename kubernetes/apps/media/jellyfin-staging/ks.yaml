@@ -25,8 +25,4 @@ spec:
       PG_DB: jellyfin_staging
       CNPG_NAME: postgres18
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

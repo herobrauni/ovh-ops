@@ -36,8 +36,4 @@ spec:
       # fail-closed KOPIUR_ON_MISSING_SNAPSHOT: Fail the migrated apps use.
       KOPIUR_CAPACITY: 25Gi
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

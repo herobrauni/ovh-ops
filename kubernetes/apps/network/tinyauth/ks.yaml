@@ -8,10 +8,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/tinyauth/riki-boo
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -24,10 +20,6 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/tinyauth/brauni-dev
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false
 ---
@@ -40,9 +32,5 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/network/tinyauth/480p-com
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: network
   wait: false

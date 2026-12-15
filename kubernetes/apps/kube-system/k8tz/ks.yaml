@@ -14,10 +14,6 @@ spec:
   interval: 1h
   path: "./kubernetes/apps/kube-system/k8tz/app"
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: kube-system
   timeout: 5m
   wait: false

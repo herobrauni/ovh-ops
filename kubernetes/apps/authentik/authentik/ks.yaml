@@ -38,8 +38,4 @@ spec:
       KOPIUR_STORAGECLASS: ceph-filesystem
       KOPIUR_SNAPSHOTCLASS: csi-ceph-filesystem
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   wait: false

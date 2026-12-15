@@ -13,9 +13,5 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/volsync-system/volsync/app
   prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
   targetNamespace: volsync-system
   wait: true
