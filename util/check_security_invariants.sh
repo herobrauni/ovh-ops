@@ -16,17 +16,14 @@ report_failure() {
 # the only sanctioned /dev/fuse users (they perform the InfiniDysk FUSE mounts).
 declare -A media_rclone_allowlist=(
     [kubernetes/apps/media/bazarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/bazarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk-sync-helper/app/helmrelease.yaml]=1
     [kubernetes/apps/media/jellyfin/app/helmrelease.yaml]=1
     [kubernetes/apps/media/media-debug/app/helmrelease.yaml]=1
     [kubernetes/apps/media/plex/app/helmrelease.yaml]=1
     [kubernetes/apps/media/radarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/radarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/silo/app/helmrelease.yaml]=1
     [kubernetes/apps/media/sonarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/sonarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/shelfmark/app/helmrelease.yaml]=1
 )
 
@@ -38,17 +35,14 @@ declare -A host_network_allowlist=(
 # mount propagation) and the node-level filesystem probes.
 declare -A host_path_allowlist=(
     [kubernetes/apps/media/bazarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/bazarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk-sync-helper/app/helmrelease.yaml]=1
     [kubernetes/apps/media/jellyfin/app/helmrelease.yaml]=1
     [kubernetes/apps/media/media-debug/app/helmrelease.yaml]=1
     [kubernetes/apps/media/plex/app/helmrelease.yaml]=1
     [kubernetes/apps/media/radarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/radarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/silo/app/helmrelease.yaml]=1
     [kubernetes/apps/media/sonarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/sonarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/shelfmark/app/helmrelease.yaml]=1
     [kubernetes/apps/observability/kube-prometheus-stack/app/filesystem-probe.yaml]=1
     [kubernetes/apps/observability/kube-prometheus-stack/app/helmrelease.yaml]=1
@@ -60,17 +54,14 @@ declare -A host_pid_ipc_allowlist=()
 # node-level probe requires it.
 declare -A root_uid_allowlist=(
     [kubernetes/apps/media/bazarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/bazarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk/app/helmrelease.yaml]=1
     [kubernetes/apps/media/infinidysk-sync-helper/app/helmrelease.yaml]=1
     [kubernetes/apps/media/jellyfin/app/helmrelease.yaml]=1
     [kubernetes/apps/media/media-debug/app/helmrelease.yaml]=1
     [kubernetes/apps/media/plex/app/helmrelease.yaml]=1
     [kubernetes/apps/media/radarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/radarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/silo/app/helmrelease.yaml]=1
     [kubernetes/apps/media/sonarr/app/helmrelease.yaml]=1
-    [kubernetes/apps/media/sonarr4k/app/helmrelease.yaml]=1
     [kubernetes/apps/media/shelfmark/app/helmrelease.yaml]=1
     [kubernetes/apps/dbms/cloudnative-pg/cluster/pgdumpall.yaml]=1
     [kubernetes/apps/observability/kube-prometheus-stack/app/filesystem-probe.yaml]=1
