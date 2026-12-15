@@ -16,7 +16,7 @@ spec:
         - 10.42.0.0/16
   headers:
     earlyRequestHeaders:
-      # Populate headers that tinyauth reads when constructing redirect_uri.
+      # Preserve the original request URL for upstream redirects.
       set:
         - name: X-Forwarded-Host
           value: "%REQ(:AUTHORITY)%"
