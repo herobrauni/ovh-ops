@@ -44,7 +44,7 @@ for entry in "${checks[@]}"; do
         continue
     fi
 
-    images_version=$(sed -n "s/^.*name: ${env_var}$/&/p" "$images" >/dev/null; awk -v env_var="$env_var" '
+    images_version=$(awk -v env_var="$env_var" '
         $0 ~ "- name: " env_var "$" { found = 1; next }
         found == 1 && $0 ~ /^ *value: / {
             sub(/^ *value: /, "")
