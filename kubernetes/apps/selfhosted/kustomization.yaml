@@ -29,6 +29,7 @@ resources:
   - ./jotty/ks.yaml
   - ./bentopdf/ks.yaml
   - ./firefly3/ks.yaml
+  - ./forgejo/ks.yaml
   - ./paperless/ks.yaml
   - ./patchmon/ks.yaml
   - ./silverbullet/ks.yaml

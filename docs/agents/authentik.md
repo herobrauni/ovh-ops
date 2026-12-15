@@ -57,8 +57,9 @@ stanzas, manifest diffs, curl verification and rollback:
 
 ## OIDC client apps (not proxy providers)
 
-Pattern: `kubernetes/apps/authentik/authentik/app/blueprints/silo-oidc.yaml` (and `infinidysk-oidc.yaml`). These are OAuth2 providers, so nothing is added to the outpost's provider list and the app's HTTPRoutes get **no** `SecurityPolicy` — the app validates the ID token itself. 2026.8 traps:
+Pattern: `kubernetes/apps/authentik/authentik/app/blueprints/silo-oidc.yaml` (and `infinidysk-oidc.yaml`, `forgejo-oidc.yaml`). These are OAuth2 providers, so nothing is added to the outpost's provider list and the app's HTTPRoutes get **no** `SecurityPolicy` — the app validates the ID token itself. 2026.8 traps:
 
+- If the client secret must be shared with the app, provision it in Infisical and read it in both apps' ExternalSecrets; mount it into the worker and use `client_secret: !File /run/<app>/<key>` in the blueprint instead of letting authentik generate it and copying it by hand afterwards (see `forgejo-oidc.yaml`).
 - `redirect_uris` is a **list of objects** (`[{url, matching_mode: strict|regex}]`, stored in the model's `_redirect_uris`), not the old space-separated string. Regex form for apps with dynamic callback paths (Silo: `api/v[12]/auth/oauth/[0-9]+/callback`).
 - The blueprint importer runs every entry through the model's API serializer, so API field names apply (`!Find`/`!KeyOf` resolve pks for `signing_key`, `property_mappings`, `authorization_flow`).
 - An OAuth2 provider created without `property_mappings` issues an empty ID token — reference the three default mappings explicitly (`authentik default OAuth Mapping: OpenID 'openid'/'email'/'profile'`; the `profile` one emits `groups`, `preferred_username`, `name`, `picture`).
