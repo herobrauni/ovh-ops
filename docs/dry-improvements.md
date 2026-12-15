@@ -11,17 +11,17 @@ Written 2026-10-13 as an analysis of repetition across the repository with concr
 
 ## 1. Executive Summary & Impact Matrix
 
-| Area                                  | Current Duplication                                                 | Proposed Solution                                                      | Quantified Impact                                                         | Risk & Effort   |
-| :------------------------------------ | :------------------------------------------------------------------ | :--------------------------------------------------------------------- | :------------------------------------------------------------------------ | :-------------- |
-| **`app-template` OCIRepository**      | 62 identical `ocirepository.yaml` files                             | Reusable `components/app-template` included at namespace layer         | **61 files deleted** (~1,000 LOC); Renovate updates 1 component file      | Low / Low       |
-| **HelmRelease `driftDetection`**      | Repeated across 97 `helmrelease.yaml` files                         | Inject via `patches` in `flux-system/cluster-apps`                     | **97 files simplified**; guaranteed cluster-wide coverage by design       | Low / Low       |
-| **Authentik Outpost HTTPRoutes**      | 19 identical `httproute-outpost.yaml` files                         | Shared multi-host HTTPRoutes in ns `authentik` (`outpost-routes.yaml`) | **19 files deleted** (~600 LOC); explicit hostnames per domain Gateway    | Low / Medium    |
-| **DNSEndpoint Manifests**             | 61 `dnsendpoints.yaml` files                                        | Reusable `components/dnsendpoint` component (single-endpoint apps)     | **39 files deleted** (~660 LOC); 22 non-standard/multi-endpoint kept      | Low / Low       |
-| **Media Rclone Sidecar & Mounts**     | ~100 LOC duplicated across 17 media HelmReleases                    | Reusable `media/components/rclone-zurg` component                      | **~1,400 LOC eliminated**; single place to update rclone flags & cache    | Medium / Medium |
-| **4K Media Workloads**                | `sonarr4k`, `radarr4k`, `bazarr4k` duplicate 1080p counterparts 1:1 | Kustomize overlays or Flux `postBuild` parameterization                | **21 files eliminated**; guaranteed parity between 1080p and 4K instances | Medium / Medium |
-| **Shared Servarr Secrets**            | 10 independent ExternalSecrets querying `/servarr/API_KEY`          | Single `ExternalSecret/servarr-secret` in `media` namespace            | **5 ExternalSecrets eliminated**; 5 kept due to ESO template requirements | Low / Low       |
-| **Authentik ExtAuth SecurityPolicy**  | 21 identical 35-line `extAuth` blocks                               | Reusable `components/authentik` extAuth component                      | **10 SecurityPolicies eliminated**; 11 non-standard/custom kept           | Low / Medium    |
-| **Legacy VolSync & TinyAuth Cleanup** | In-flight migrations leaving dead manifests & duplicate controllers | Decommission unused TinyAuth and complete VolSync -> Kopiur transition | Drops 2 controllers, redundant RBAC, and dead configs                     | Low / Medium    |
+| Area                                  | Current Duplication                                                 | Proposed Solution                                                              | Quantified Impact                                                         | Risk & Effort   |
+| :------------------------------------ | :------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------ | :-------------- |
+| **`app-template` OCIRepository**      | 62 identical `ocirepository.yaml` files                             | Reusable `components/app-template` included at namespace layer                 | **61 files deleted** (~1,000 LOC); Renovate updates 1 component file      | Low / Low       |
+| **HelmRelease `driftDetection`**      | Repeated across 97 `helmrelease.yaml` files                         | Inject via `patches` in `flux-system/cluster-apps`                             | **97 files simplified**; guaranteed cluster-wide coverage by design       | Low / Low       |
+| **Authentik Outpost HTTPRoutes**      | 19 identical `httproute-outpost.yaml` files                         | Shared multi-host HTTPRoutes in ns `authentik` (`outpost-routes.yaml`)         | **19 files deleted** (~600 LOC); explicit hostnames per domain Gateway    | Low / Medium    |
+| **DNSEndpoint Manifests**             | 61 `dnsendpoints.yaml` files                                        | Reusable `components/dnsendpoint` component (single-endpoint apps)             | **39 files deleted** (~660 LOC); 22 non-standard/multi-endpoint kept      | Low / Low       |
+| **Media Rclone Sidecar & Mounts**     | ~90 LOC duplicated across 13 media HelmReleases (12 live)           | **Superseded** by the mount architecture review (CSI-backed volumes); see §2.5 | Componentizing would only standardize 12 privileged hostPath sidecars     | Medium / High   |
+| **4K Media Workloads**                | `sonarr4k`, `radarr4k`, `bazarr4k` duplicate 1080p counterparts 1:1 | Kustomize overlays or Flux `postBuild` parameterization                        | **21 files eliminated**; guaranteed parity between 1080p and 4K instances | Medium / Medium |
+| **Shared Servarr Secrets**            | 10 independent ExternalSecrets querying `/servarr/API_KEY`          | Single `ExternalSecret/servarr-secret` in `media` namespace                    | **5 ExternalSecrets eliminated**; 5 kept due to ESO template requirements | Low / Low       |
+| **Authentik ExtAuth SecurityPolicy**  | 21 identical 35-line `extAuth` blocks                               | Reusable `components/authentik` extAuth component                              | **10 SecurityPolicies eliminated**; 11 non-standard/custom kept           | Low / Medium    |
+| **Legacy VolSync & TinyAuth Cleanup** | In-flight migrations leaving dead manifests & duplicate controllers | Decommission unused TinyAuth and complete VolSync -> Kopiur transition         | Drops 2 controllers, redundant RBAC, and dead configs                     | Low / Medium    |
 
 ---
 
@@ -242,23 +242,30 @@ spec:
 
 ---
 
-### 2.5 Componentize Media Rclone Mounts (`media/components/rclone-zurg`)
+### 2.5 Media rclone sidecars (`rclone-infinidysk`) — superseded
 
 #### Problem
 
-In `kubernetes/apps/media/`, 17 applications (`sonarr`, `radarr`, `sonarr4k`, `radarr4k`, `bazarr`, `bazarr4k`, `plex`, `jellyfin`, etc.) copy-paste ~100 lines of configuration:
+In `kubernetes/apps/media/`, 13 HelmReleases carry the same ~90-line sidecar block — 12 live, since `plex`'s HelmRelease is commented out in `media/plex/app/kustomization.yaml` — across `sonarr`/`sonarr4k`, `radarr`/`radarr4k`, `bazarr`/`bazarr4k`, `jellyfin`, `silo`, `shelfmark`, `media-debug`, `infinidysk` and `infinidysk-sync-helper`:
 
-- Container `rclone-zurg` with image, command flags (`--dir-cache-time`, `--vfs-cache-mode`, `--vfs-read-ahead`), env vars, probes, and privileged securityContext.
-- HostPath mounts for `/dev/fuse`, `/cache`, `/tmp` (`Bidirectional` mount propagation), and `/aio/remote/zurg` (`HostToContainer`).
-- `existingClaim: symlinks` volume mount.
+- Sidecar `rclone-infinidysk` mounting InfiniDysk's WebDAV endpoint (`http://infinidysk.media.svc.cluster.local:3000/`). The flag set is identical across all 13; per-app differences are only `--read-only` (5 of the 12 live sidecars) and `--vfs-cache-mode=off` (2 of 12).
+- HostPath mounts for `/dev/fuse` and `/tmp` (`Bidirectional` mount propagation, so the FUSE mount surfaces on the node and is mounted back into the app container out of `/tmp/rclone-<app>-infinidysk`), an emptyDir `/cache` and the `symlinks` PVC.
+- `privileged: true` securityContext — required for `Bidirectional` propagation — in the same pod as the internet-facing app containers, in the `media` namespace whose Pod Security enforces `privileged`.
 
-Whenever rclone flags, cache sizing, or image versions need tuning, 17 HelmReleases must be updated individually.
+Anything rclone-related (flags, cache sizing, image pin) has to be edited in 13 files, and the mount path naming has drifted (`rclone-infinidysk-self`, `rclone-infinidysk-sync-helper`, `rclone-infinidysk-shelfmark` vs `rclone-<app>-infinidysk` elsewhere).
 
-#### Proposal
+#### Status — superseded
+
+The original proposal below is stale twice over: the backend is InfiniDysk WebDAV, not `zurg`, and packaging the block as a component (or `spec.valuesFrom` ConfigMap) would only standardize the exposure of 12 privileged hostPath sidecars, not reduce it. The agreed direction is to settle the mount architecture first — target CSI-backed volumes, which also removes the privileged sidecar and the `privileged` Pod Security requirement — and keep the per-app blocks until that decision is made.
+
+<details>
+<summary>Original proposal (kept for history)</summary>
 
 1. Package this pattern as a reusable component in `kubernetes/apps/media/components/rclone-zurg/` (or via HelmRelease `spec.valuesFrom` ConfigMap).
 2. The component provides a Kustomize patch targeting the app's `HelmRelease` that merges the sidecar container and persistence definitions into `spec.values`.
 3. Workloads in `media/` simply include the component and provide the app name for `/host-mount/rclone-${APP}-zurg`.
+
+</details>
 
 ---
 
@@ -410,6 +417,6 @@ Create `kubernetes/components/authentik/`:
 
 ### Phase 3: Media & Storage Streamlining (Namespace Scope)
 
-- [ ] Extract `rclone-zurg` sidecar and persistence definitions into a reusable media component.
+- [ ] **On hold — superseded:** rclone mount architecture review (target: CSI-backed volumes, §2.5). Do not componentize the privileged sidecar before that decision.
 - [ ] Migrate remaining 8 apps from `components/volsync` to `components/kopiur`.
 - [ ] Decommission VolSync operator and remove unused TinyAuth manifests.
