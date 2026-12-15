@@ -1,5 +1,13 @@
 # KubeVirt, CDI & VMs — agent topic guide
 
+> **Status (2026-12-14): parked.** KubeVirt's child Kustomization was commented out in
+> `26dfbd6f` (2026-12-02) and CDI followed; only the `kubevirt`, `cdi` and `vms`
+> namespaces are still applied, and **no KubeVirt or CDI CRD exists in the cluster**.
+> Everything below reads as the rebuild guide, not as current state: uncomment
+> `kubernetes/apps/{kubevirt,cdi,vms}/ks.yaml` in that order, reconcile `cluster-apps`,
+> and re-vendor `operator.yaml` (`util/check_vendored_operator_sync.sh`) before the
+> first VM.
+
 Part of the `AGENTS.md` topic guides (`docs/agents/`). Read when working in
 `kubernetes/apps/vms/`, or when re-vendoring the KubeVirt/CDI operators.
 
