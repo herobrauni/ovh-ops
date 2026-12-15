@@ -39,7 +39,7 @@ spec:
               repository: ghcr.io/home-operations/sonarr
               tag: 5.0.0.3119@sha256:921745682cc184349373b740a146596adb6289e3a17377cdacccebaa49f8eab0
             env:
-              SONARR__APP__INSTANCENAME: ${APP_TITLE:=Sonarr}
+              SONARR__APP__INSTANCENAME: ${APP_TITLE}
               SONARR__APP__THEME: dark
               SONARR__AUTH__METHOD: External
               SONARR__AUTH__REQUIRED: DisabledForLocalAddresses

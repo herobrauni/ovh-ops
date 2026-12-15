@@ -47,7 +47,7 @@ spec:
                   secretKeyRef:
                     name: servarr-secret
                     key: API_KEY
-              RADARR__INSTANCENAME: ${APP_TITLE:=Radarr}
+              RADARR__INSTANCENAME: ${APP_TITLE}
               RADARR__PORT: &port 7878
               RADARR__LOG__LEVEL: info
               RADARR__THEME: dark
