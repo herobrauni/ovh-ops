@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Immich ML Pin
+
+# util/sync_immich_ml_digest.sh keeps
+# ghcr.io/immich-app/immich-machine-learning on the same release as
+# immich-server: Renovate cannot page through the ML image's >80k tags, so it
+# syncs the pin as a postUpgradeTask whenever it bumps immich-server.
+#
+# This workflow is the backstop for paths that bypass that task (a hand-edited
+# pin, a task that left the pin untouched on a registry hiccup, or a second
+# bump merged before the task ran). It is path-filtered to the Immich
+# HelmRelease and the script so an unrelated PR never waits on ghcr.io.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/immich-ml-pin.yaml
+      - kubernetes/apps/selfhosted/immich/app/helmrelease.yaml
+      - util/sync_immich_ml_digest.sh
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/immich-ml-pin.yaml
+      - kubernetes/apps/selfhosted/immich/app/helmrelease.yaml
+      - util/sync_immich_ml_digest.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check immich-machine-learning pin matches immich-server
+        run: bash util/sync_immich_ml_digest.sh --check
