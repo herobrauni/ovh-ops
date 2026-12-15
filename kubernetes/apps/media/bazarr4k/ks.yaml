@@ -35,9 +35,11 @@ spec:
       CONFIG_REFRESH_INTERVAL: 12h
       DOMAIN: 480p.com
       DOMAIN_SLUG: 480p-com
+      GATUS_PATH: /health
       HOMEPAGE_ICON: bazarr4k.png
       HOMEPAGE_NAME: Bazarr
       KOPIUR_CAPACITY: 3Gi
+      PORT: "6767"
       RADARR_HOST: radarr4k
       SONARR_HOST: sonarr4k
   prune: true

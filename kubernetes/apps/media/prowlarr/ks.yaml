@@ -32,7 +32,12 @@ spec:
       APP: *app
       CNPG_NAME: postgres18
       DOMAIN: 480p.com
+      DOMAIN_SLUG: 480p-com
+      GATUS_PATH: /ping
+      HOMEPAGE_ICON: prowlarr.png
+      HOMEPAGE_NAME: Prowlarr
       KOPIUR_CAPACITY: 5Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
+      PORT: "80"
   prune: true
   wait: false
