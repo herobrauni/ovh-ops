@@ -47,6 +47,22 @@ spec:
       recordType: TXT
       targets:
         - '"v=TLSRPTv1; rua=mailto:postmaster@480p.com"'
+    - dnsName: datagroup.dev
+      recordType: MX
+      targets:
+        - "10 mail.480p.com"
+    - dnsName: datagroup.dev
+      recordType: TXT
+      targets:
+        - '"v=spf1 mx -all"'
+    - dnsName: _dmarc.datagroup.dev
+      recordType: TXT
+      targets:
+        - '"v=DMARC1; p=reject; rua=mailto:dmarc@480p.com"'
+    - dnsName: _smtp._tls.datagroup.dev
+      recordType: TXT
+      targets:
+        - '"v=TLSRPTv1; rua=mailto:postmaster@480p.com"'
     - dnsName: autoconfig.480p.com
       recordType: CNAME
       targets:

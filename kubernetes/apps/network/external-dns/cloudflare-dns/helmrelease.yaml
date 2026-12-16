@@ -44,6 +44,7 @@ spec:
       - riki.boo
       - 480p.com
       - brauni.dev
+      - datagroup.dev
     serviceMonitor:
       enabled: true
     podAnnotations:
