@@ -3,6 +3,12 @@ apiVersion: v1alpha1
 kind: KubeletConfig
 config:
   serializeImagePulls: false
+  # Start image GC well below kubelet's eviction pressure thresholds
+  # (imagefs.available<15% / nodefs.available<10%): defaults 85%/80% leave no
+  # cushion, so unreferenced layers/snapshots on /var can hit DiskPressure and
+  # taint the node before GC runs. 70%/55% keeps ~30% free at GC start.
+  imageGCHighThresholdPercent: 70
+  imageGCLowThresholdPercent: 55
 ---
 apiVersion: v1alpha1
 kind: KubeNodeConfig
