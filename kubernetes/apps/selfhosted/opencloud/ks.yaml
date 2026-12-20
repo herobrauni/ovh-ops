@@ -24,6 +24,6 @@ spec:
       APP: *app
       KOPIUR_CAPACITY: 15Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
-      KOPIUR_VERIFY_DEEP_CAPACITY: 3Gi
+      KOPIUR_VERIFY_DEEP_CAPACITY: 5Gi
   prune: true
   wait: false
