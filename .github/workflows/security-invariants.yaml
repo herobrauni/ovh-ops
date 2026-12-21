@@ -39,8 +39,8 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
-          version: v2026.12.7
-          sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
+          version: v2026.12.8
+          sha256: c2857f0ac537563ddd883127d8f7f8278d9cce7bf3705559eb4bf19ff7116b1d
           install_args: aqua:mikefarah/yq
 
       - name: Check security invariants
