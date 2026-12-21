@@ -92,7 +92,7 @@ spec:
           radicale:
             image:
               repository: docker.io/opencloudeu/radicale
-              tag: v3.9.3@sha256:54057701ebfba168277e0f54f55d5f9cac55ff624128f6eb21fc96d5b5ba7e7a
+              tag: v3.9.3@sha256:af17a9186cd7fc9afb6a1aa0243004c6278247c1ed08f0382a5c17d381a61c2b
             securityContext:
               allowPrivilegeEscalation: false
               runAsNonRoot: true
