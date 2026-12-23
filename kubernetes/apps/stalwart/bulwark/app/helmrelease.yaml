@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/bulwarkmail/webmail
-              tag: 1.24.0@sha256:2c5bac7b20e0480090997c20145b693b5f9e4e4bab58609b3532f143c65f5399
+              tag: 1.25.0@sha256:426ae5ce2f6692a56575bfada1e18c1f4b4fd4e4cacacc3313247bd33046e153
             env:
               # No OIDC: Bulwark signs in with the account name and password of the Stalwart
               # account (Stalwart's internal directory). SSO through authentik was tried and
