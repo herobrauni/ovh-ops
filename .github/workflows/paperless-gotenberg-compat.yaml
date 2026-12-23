@@ -47,8 +47,8 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: v2026.12.9
-          sha256: 36e459756b4bbd30597f8218d87accd675a1ce41fc3494d9e7bb751966cf0d03
+          version: v2026.12.10
+          sha256: 9de5b9bcd0b7e06762581ec0294a6b3bca49da30833a63256287a6ef87572470
           install_args: aqua:mikefarah/yq
 
       - name: Check gotenberg compatibility
