@@ -108,7 +108,7 @@ spec:
           app:
             image:
               repository: ghcr.io/scanopy/scanopy/daemon
-              tag: v0.20.6@sha256:90bbf9ffe5d46159fddc35cae5483d6ea11ac2d0e4f0408cfe8cc56c81972fed
+              tag: v0.20.7@sha256:8b4ea83fb3b7dfdbd3c39c79e6f74ec38defd002f9f7dabd902f004ff219e82f
             command:
               - scanopy-daemon
             args:
