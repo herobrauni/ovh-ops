@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fccview/jotty
-              tag: 1.32.0@sha256:120aa34a66ae5a496c9a56810737199a9df394b268ea657a9945537b8a93936a
+              tag: 1.33.0@sha256:69eb3713eca81a855453c41718bea2e7c192e71886d23dbb0b71acf2c8c73b91
             env:
               APP_URL: https://jotty.brauni.dev
               NODE_ENV: production
