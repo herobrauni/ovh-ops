@@ -14,6 +14,8 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
@@ -34,12 +36,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/realzombee/radarr
-              tag: 6.5.1.2032@sha256:7bb4717312a0ede252af10a9bfc12aa6005c71d3352482f552193215fee44a5b
+              repository: ghcr.io/home-operations/radarr
+              tag: 7.1.2.11103@sha256:ea10683a300bada07014f0aced845487aeef8b0956e179b9a183bcfcb7c9ef73
             env:
-              PUID: "1000"
-              PGID: "1000"
-              IGNORE_MATCH_BY_ID_WARNING: true
               RADARR__AUTH__METHOD: External
               RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
               RADARR__AUTH__APIKEY:
@@ -48,7 +47,8 @@ spec:
                     name: servarr-secret
                     key: API_KEY
               RADARR__INSTANCENAME: ${APP_TITLE}
-              RADARR__PORT: &port 7878
+              RADARR__SERVER__ALLOWEDHOSTS: "${APP}.${DOMAIN},${APP}.media.svc.cluster.local"
+              RADARR__SERVER__PORT: &port 7878
               RADARR__LOG__LEVEL: info
               RADARR__THEME: dark
               RADARR__LOG__DBENABLED: "False"
@@ -85,6 +85,9 @@ spec:
                   httpGet:
                     path: /ping
                     port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: ${APP}.media.svc.cluster.local
                   initialDelaySeconds: 30
                   periodSeconds: 30
                   timeoutSeconds: 10
@@ -96,6 +99,9 @@ spec:
                   httpGet:
                     path: /ping
                     port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: ${APP}.media.svc.cluster.local
                   initialDelaySeconds: 30
                   periodSeconds: 15
                   timeoutSeconds: 10
@@ -107,6 +113,9 @@ spec:
                   httpGet:
                     path: /ping
                     port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: ${APP}.media.svc.cluster.local
                   failureThreshold: 30
                   periodSeconds: 10
             resources:
@@ -116,16 +125,12 @@ spec:
               limits:
                 memory: 4Gi
             securityContext:
+              runAsNonRoot: true
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
-                add:
-                  - SETUID
-                  - SETGID
-                  - CHOWN
-                  - DAC_OVERRIDE
-                  - FOWNER
           # The download backend (InfiniDysk) mounted where it reports files,
           # so the *arr sees an item at the same path the SABnzbd endpoint
           # hands over. Writable on purpose: sidecars (posters/.nfo) are
