@@ -207,6 +207,16 @@ data. Rehearse the next bump (12.5 plus a new `Jellyfin.Plugin.Pgsql` build) her
    10 plugins Active (incl. `PostgreSQL Database` and our `WatchSync 2.1.0.0`), and
    `BaseItems`/`Users`/`UserData` counts equal to prod (27,865 / 5 / 5,805 on 2026-11-24).
 
+## Seerr (`media/seerr`)
+
+Requests UI at `https://requests.480p.com` (`ghcr.io/seerr-team/seerr`; CNPG database `seerr` on `postgres18`; config on the kopiur-backed `seerr` PVC, **not in Git**).
+
+- **Media server: Jellyfin** (switched from Plex on 2026-12-27). `main.mediaServerType: 2` (enum: Plex=1, Jellyfin=2, Emby=3, Not configured=4). Server-side URL is `http://jellyfin.media.svc.cluster.local:8096`, `externalHostname` (browser deep links/login) is `https://jellyfin.480p.com`, API key is Infisical `/jellyfin/API_KEY` (same value as `media/infinidysk-sync-helper-secret` `JELLYFIN_TOKEN`); server id `b490a9533c854dcdb27c5fcee0d12b5e` (`jelly`).
+- Enabled libraries are the four `CollectionFolder` movie/tv libraries: Movies, Movies4k, Shows, Shows4k. `Other` is excluded as `homevideos` and `Playlists` is a `ManualPlaylistsFolder`, not `CollectionFolder`; `POST /api/v1/settings/jellyfin/library/sync` returns new libraries **disabled**, so enable each with `PUT /api/v1/settings/jellyfin/library/:id`.
+- Primary admin `user.id=1` is linked to Jellyfin admin `brauni`; the Jellyfin scanner and availability sync read its `jellyfinUserId`/`jellyfinDeviceId`. Legacy Plex user rows remain but are unlinked — users sign in with Jellyfin (auto-provisioned with `defaultPermissions` while `newPlexLogin: true`) or link under profile settings.
+- Switching media server needs a Seerr pod restart: `startJobs()` only runs at boot, so without it the Plex jobs stay registered and no `jellyfin-*-scan` job is scheduled. A full scan via `POST /api/v1/settings/jellyfin/sync` `{"start":true}` takes ~4 minutes over the four libraries.
+- API-key requests (household MCP, scripts) run as user 1; `X-API-User` overrides the acting user. Plex login is automatically rejected once `mediaServerType` is not Plex.
+
 ## Plex
 
 - The plex HTTPRoute uses named rules with `X-Plex-Http-Pipeline: infinite` set on **every** rule plus two route-level BackendTrafficPolicies — see `docs/agents/networking.md` for the Envoy-side details.
