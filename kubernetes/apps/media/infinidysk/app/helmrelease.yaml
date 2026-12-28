@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/infinidysk/infinidysk-next
-              tag: v2.3.0@sha256:fd2b6f9c62c288550181ef3008f2d64d3a6e4e62b470c81d71303c3a18c752f7
+              tag: v2.4.0@sha256:d989c1708a6518c717e1c31e342fc38b5f27c839d063e11336c32a6712b33634
             env:
               # --- Settings: durable `INFINIDYSK__*` surface -------------------
               # Settings live in the database with this env overlay on top
