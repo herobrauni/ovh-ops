@@ -108,7 +108,7 @@ spec:
           job-server:
             image:
               repository: ghcr.io/fredrikburmester/streamystats-job-server
-              tag: v2.23.0@sha256:b177d7ab7b2c5fba5232fed94011b3b02c9e18434243cff35f224d468ef579bc
+              tag: v2.23.2@sha256:01880e71d217b4676e72f0fc6fa67f596189501b405c97f6023349a20dff0a96
             env:
               NODE_ENV: production
               PORT: &jobport 3005
