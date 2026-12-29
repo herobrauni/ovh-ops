@@ -106,7 +106,7 @@ spec:
           app:
             image:
               repository: ghcr.io/karakeep-app/karakeep-chrome
-              tag: 158.0.8127.88-r2@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d
+              tag: 159.0.8154.112-r2@sha256:5c6a96e0e37081912d11e5b1d3ba5be0b12be3e4d869604b54f0a1b24b75d91d
             # The entrypoint supplies --no-sandbox and its own remote-debugging
             # port (container port 9222 is forwarded to it). Overriding either
             # breaks the forwarding setup, and Chromium's sandbox cannot create
