@@ -22,8 +22,8 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      KOPIUR_CAPACITY: 15Gi
+      KOPIUR_CAPACITY: 25Gi
       KOPIUR_ON_MISSING_SNAPSHOT: Fail
-      KOPIUR_VERIFY_DEEP_CAPACITY: 10Gi
+      KOPIUR_VERIFY_DEEP_CAPACITY: 30Gi
   prune: true
   wait: false
